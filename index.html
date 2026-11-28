@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klaslokaalexperiment Wisselkoersen</title>
+<style>:root{
+  --bg:#f4f1ea; --paper:#fffdf8; --ink:#1f2a36; --muted:#5d6b78; --line:#ddd5c7; --soft:#efe9dd;
+  --accent:#1d4e6e; --accent2:#c9822b; --ok:#2e7d4f; --bad:#b23a3a; --warn:#a86a00;
+  --DE:#2f5d8a; --SA:#2e7d4f; --TR:#b23a3a; --FR:#6a4c9c; --JP:#c27a12;
+  --EUR:#2f5d8a; --SAR:#2e7d4f; --TL:#b23a3a; --JPY:#c27a12;
+  --r:10px; --shadow:0 1px 2px rgba(31,42,54,.06),0 4px 14px rgba(31,42,54,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:600;margin:0 0 .4em;letter-spacing:-.01em}
+h1{font-size:1.9rem} h2{font-size:1.35rem} h3{font-size:1.08rem}
+p{margin:.3em 0 .7em}
+small,.muted{color:var(--muted)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:820px){.g2,.g3{grid-template-columns:1fr}}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:9px 15px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn.sec{background:var(--paper);color:var(--accent)}
+.btn.ok{background:var(--ok);border-color:var(--ok)}
+.btn.bad{background:var(--paper);border-color:var(--bad);color:var(--bad)}
+.btn.big{padding:13px 20px;font-size:1.08rem}
+.btn.sm{padding:5px 10px;font-size:.88rem}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent2);outline-offset:1px}
+label{font-weight:600;font-size:.92rem;display:block;margin-bottom:4px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:top}
+th{font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+td.num,th.num{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:700;background:var(--soft);color:var(--muted)}
+.tag.ok{background:#e1f0e6;color:var(--ok)} .tag.bad{background:#f6e1e1;color:var(--bad)} .tag.warn{background:#f6ecd8;color:var(--warn)} .tag.acc{background:#dde8f0;color:var(--accent)}
+.flag{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bar{height:9px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.up{color:var(--ok);font-weight:700} .down{color:var(--bad);font-weight:700}
+.note{background:#fbf5e8;border-left:4px solid var(--accent2);padding:10px 12px;border-radius:6px}
+.alert{background:#f6e1e1;border-left:4px solid var(--bad);padding:10px 12px;border-radius:6px}
+.success{background:#e1f0e6;border-left:4px solid var(--ok);padding:10px 12px;border-radius:6px}
+.topbar{background:var(--ink);color:#fff}
+.topbar .wrap{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;gap:12px;flex-wrap:wrap}
+.topbar b{font-family:Georgia,serif;font-size:1.1rem}
+.topbar .pill{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:99px;font-size:.9rem}
+.hero{padding:40px 0 10px}
+.rolegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.rolebtn{display:block;color:inherit;text-decoration:none;text-align:left;padding:12px 14px;border:1px solid var(--line);border-left:6px solid var(--c,var(--accent));border-radius:10px;background:var(--paper);cursor:pointer;font:inherit}
+.rolebtn:hover{border-color:var(--c,var(--accent))}
+.rolebtn b{display:block}
+.err{color:var(--bad);font-weight:600}
+.big-num{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;font-family:Georgia,serif}
+.kpi{display:flex;flex-direction:column}
+.kpi span{font-size:.82rem;color:var(--muted)}
+.country-head{border-left:8px solid var(--c);padding-left:12px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700}
+.timer.low{color:#ffb4a8}
+/* Bord */
+.board{padding:12px 16px}
+.board .ctile{border-top:6px solid var(--c)}
+.board .ctile h3{display:flex;justify-content:space-between}
+.board .gl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:.86rem;align-items:center}
+.board-main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px}
+@media (max-width:1000px){.board-main{grid-template-columns:1fr}}
+.ctgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.ctgrid{grid-template-columns:1fr}}
+.ctrl{position:sticky;bottom:0;background:rgba(31,42,54,.96);color:#fff;padding:10px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;z-index:5}
+.ctrl .btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.txline{display:grid;grid-template-columns:28px 1.1fr 1.6fr 1.4fr auto;gap:8px;padding:7px 4px;border-bottom:1px solid var(--soft);align-items:center;font-size:.92rem}
+.txline.bad{background:#fbeaea}
+.txline.ok{background:#f1f8f3}
+.txline .n{font-weight:700;color:var(--muted)}
+.banner{background:linear-gradient(90deg,#1d4e6e,#2e7d4f);color:#fff;border-radius:var(--r);padding:14px 18px;font-size:1.25rem;font-family:Georgia,serif}
+.slides{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto}
+.slide{max-width:1000px;margin:0 auto;padding:40px 28px;font-size:1.25rem}
+.slide h1{font-size:2.3rem}
+.slide table{font-size:1.05rem}
+.codebox{font-family:Georgia,serif;font-size:3.4rem;letter-spacing:.18em;font-weight:700;color:var(--accent)}
+.hide{display:none!important}
+.mono{font-variant-numeric:tabular-nums}
+.step{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+.step i{flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:.85rem}
+@media print{.topbar,.ctrl,.noprint{display:none!important} body{background:#fff} .card{box-shadow:none;break-inside:avoid}}
+</style></head><body><div id="app"></div>
+<script>// ===== Spelmotor Klaslokaalexperiment Wisselkoersen (5 landen) =====
+// Gedeeld door de webapp en de testsimulatie. Geen DOM-afhankelijkheden.
+var WK = (function () {
+  var CUR = {
+    EUR: { code: 'EUR', naam: 'euro', teken: '€', start: 1.4286 },
+    SAR: { code: 'SAR', naam: 'Saoedische riyal', teken: 'SAR', start: 7.1429 },
+    TL:  { code: 'TL',  naam: 'Turkse lira', teken: 'TL', start: 0.4762 },
+    JPY: { code: 'JPY', naam: 'Japanse yen', teken: '¥', start: 0.0100 }
+  };
+  var CUR_ORDER = ['EUR', 'SAR', 'TL', 'JPY'];
+  var GOODS = {
+    electra:  { id: 'electra',  naam: 'electra',  eenheid: 'stuks',  prijs: 1500,    cur: 'EUR', need: 700,   stock: 2750,   van: 'DE' },
+    aardolie: { id: 'aardolie', naam: 'aardolie', eenheid: 'vaten',  prijs: 20,      cur: 'SAR', need: 11000, stock: 43000,  van: 'SA' },
+    kleding:  { id: 'kleding',  naam: 'kleding',  eenheid: 'dozen',  prijs: 200,     cur: 'TL',  need: 16000, stock: 62500,  van: 'TR' },
+    voedsel:  { id: 'voedsel',  naam: 'voedsel',  eenheid: 'kisten', prijs: 30,      cur: 'EUR', need: 35000, stock: 137000, van: 'FR' },
+    autos:    { id: 'autos',    naam: "auto's",   eenheid: "auto's", prijs: 2000000, cur: 'JPY', need: 75,    stock: 294,    van: 'JP' }
+  };
+  var GOOD_ORDER = ['electra', 'aardolie', 'kleding', 'voedsel', 'autos'];
+  var COUNTRIES = {
+    DE: { id: 'DE', naam: 'Duitsland',     cur: 'EUR', good: 'electra',  reserve: 1500000,   kleur: '#2f5d8a' },
+    SA: { id: 'SA', naam: 'Saoedi-Arabië', cur: 'SAR', good: 'aardolie', reserve: 300000,    kleur: '#2e7d4f' },
+    TR: { id: 'TR', naam: 'Turkije',       cur: 'TL',  good: 'kleding',  reserve: 4500000,   kleur: '#b23a3a' },
+    FR: { id: 'FR', naam: 'Frankrijk',     cur: 'EUR', good: 'voedsel',  reserve: 1500000,   kleur: '#6a4c9c' },
+    JP: { id: 'JP', naam: 'Japan',         cur: 'JPY', good: 'autos',    reserve: 210000000, kleur: '#c27a12' }
+  };
+  var COUNTRY_ORDER = ['DE', 'SA', 'TR', 'FR', 'JP'];
+
+  // Instellingen
+  var RESERVE_LEVELS = [
+    { id: 'zeer weinig', f: 0.55 }, { id: 'weinig', f: 0.65 }, { id: 'matig', f: 0.75 },
+    { id: 'gemiddeld', f: 0.85 }, { id: 'ruim voldoende', f: 0.9 }, { id: 'veel', f: 0.95 },
+    { id: 'introductie (maximaal)', f: 1.0 }
+  ];
+  var KOERS_LEVELS = [
+    { id: 'zeer beperkt', f: 0.2 }, { id: 'beperkt', f: 0.3 }, { id: 'gemiddeld', f: 0.4 },
+    { id: 'aanmerkelijk', f: 0.5 }, { id: 'heftig', f: 0.6 }, { id: 'zeer heftig', f: 0.75 }
+  ];
+  var BUFFER_USD = 1000000;   // demping: kleine transacties bewegen de koers weinig
+  var MIN_RESERVE = 0.01;     // minimale reserve: 1% van de beginreserve
+
+  function defaultConfig(variant) {
+    if (variant === 'gevorderden') return { variant: 'gevorderden', reserveLevel: 'gemiddeld', koersLevel: 'aanmerkelijk' };
+    return { variant: 'intro', reserveLevel: 'introductie (maximaal)', koersLevel: 'gemiddeld' };
+  }
+  function lv(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].f; return list[list.length - 1].f; }
+  function reserveFactor(cfg) { return lv(RESERVE_LEVELS, cfg.reserveLevel); }
+  function koersFactor(cfg) { return lv(KOERS_LEVELS, cfg.koersLevel); }
+
+  function newState(cfg) {
+    var rf = reserveFactor(cfg);
+    var countries = {};
+    COUNTRY_ORDER.forEach(function (id) {
+      var c = COUNTRIES[id];
+      var imp = {};
+      GOOD_ORDER.forEach(function (g) { if (g !== c.good) imp[g] = 0; });
+      var r = Math.round(c.reserve * rf);
+      countries[id] = { reserve: r, startReserve: r, stock: GOODS[c.good].stock, imported: imp };
+    });
+    var rates = {};
+    CUR_ORDER.forEach(function (k) { rates[k] = CUR[k].start; });
+    return {
+      config: cfg, round: 1, phase: 'lobby', rates: rates,
+      rateHistory: [copy(rates)], countries: countries,
+      reserveHistory: [reservesOf(countries)],
+      rounds: [], processing: null, winner: null, ranking: null, timerEnd: null
+    };
+  }
+  function reservesOf(countries) { var o = {}; COUNTRY_ORDER.forEach(function (id) { o[id] = countries[id].reserve; }); return o; }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // wisselkoers: hoeveel eenheden 'to' krijg je voor 1 eenheid 'from'
+  // afgerond op 4 significante cijfers: dit is 'de koers van deze ronde' die iedereen ziet en gebruikt
+  function round4(x) { if (!x) return 0; var e = Math.floor(Math.log10(Math.abs(x))) - 3, f = Math.pow(10, e); return Math.round(x / f) * f; }
+  function cross(rates, from, to) { return from === to ? 1 : round4(rates[from] / rates[to]); }
+
+  // Kosten van een importopdracht in de valuta van de importeur
+  function orderCost(state, country, good, qty) {
+    var g = GOODS[good], c = COUNTRIES[country];
+    var amountExp = qty * g.prijs;                      // in valuta exporteur
+    var rate = cross(state.rates, g.cur, c.cur);         // 1 exp-valuta = rate imp-valuta
+    return { amountExp: amountExp, expCur: g.cur, impCur: c.cur, rate: rate, cost: amountExp * rate };
+  }
+
+  // Start de verwerking van een gesloten ronde: legt de beginstand vast.
+  function beginProcessing(state, orders) {
+    var s = copy(state);
+    s.phase = 'verwerken';
+    s.processing = {
+      snapshot: { countries: copy(state.countries) },
+      queue: orders.map(function (o) { return { id: o.id, country: o.country, good: o.good, qty: o.qty, at: o.submitted_at }; }),
+      done: [],
+      flows: {}
+    };
+    CUR_ORDER.forEach(function (k) { s.processing.flows[k] = { vraag: 0, aanbod: 0 }; });
+    return s;
+  }
+
+  // Verwerk de eerstvolgende opdracht in de wachtrij
+  function processNext(state) {
+    var s = copy(state), p = s.processing;
+    if (!p || !p.queue.length) return s;
+    var o = p.queue.shift();
+    var res = { id: o.id, country: o.country, good: o.good, qty: o.qty, at: o.at };
+    var g = GOODS[o.good], imp = s.countries[o.country], expId = g.van, exp = s.countries[expId];
+    var oc = orderCost(s, o.country, o.good, o.qty);
+    res.amountExp = oc.amountExp; res.expCur = oc.expCur; res.impCur = oc.impCur; res.rate = oc.rate; res.cost = oc.cost;
+    var minRes = imp.startReserve * MIN_RESERVE;
+    if (!(o.qty > 0) || COUNTRIES[o.country].good === o.good) { res.valid = false; res.reason = 'Ongeldige opdracht.'; }
+    else if (exp.stock < o.qty) { res.valid = false; res.reason = COUNTRIES[expId].naam + ' heeft te weinig ' + g.naam + ' voor de export (nog ' + fmtInt(exp.stock) + ' ' + g.eenheid + ').'; }
+    else if (imp.reserve - oc.cost < minRes) { res.valid = false; res.reason = COUNTRIES[o.country].naam + ' heeft te weinig geld om deze import te betalen.'; }
+    else {
+      res.valid = true;
+      imp.reserve -= oc.cost;
+      exp.reserve += oc.amountExp;
+      exp.stock -= o.qty;
+      imp.imported[o.good] += o.qty;
+      if (oc.expCur !== oc.impCur) {
+        p.flows[oc.expCur].vraag += oc.amountExp;   // buitenland vraagt valuta exporteur
+        p.flows[oc.impCur].aanbod += oc.cost;       // importeur biedt eigen valuta aan
+      }
+    }
+    p.done.push(res);
+    return s;
+  }
+
+  // Rond de ronde af: nieuwe koersen, geschiedenis, winnaar
+  function finishRound(state) {
+    var s = copy(state), p = s.processing;
+    while (p.queue.length) { s = processNext(s); p = s.processing; }
+    var kf = koersFactor(s.config), before = copy(s.rates), after = {}, change = {};
+    CUR_ORDER.forEach(function (k) {
+      var f = p.flows[k], buffer = BUFFER_USD / CUR[k].start;
+      var d = kf * (f.vraag - f.aanbod) / (f.vraag + f.aanbod + buffer);
+      after[k] = before[k] * (1 + d);
+      change[k] = d;
+    });
+    s.rounds.push({ round: s.round, orders: p.done, flows: p.flows, ratesBefore: before, ratesAfter: after, change: change,
+      snapshot: p.snapshot, reservesAfter: reservesOf(s.countries) });
+    s.rates = after;
+    s.rateHistory.push(copy(after));
+    s.reserveHistory.push(reservesOf(s.countries));
+    s.processing = null;
+    s.phase = 'resultaat';
+    var winners = COUNTRY_ORDER.filter(function (id) { return complete(s, id); });
+    if (winners.length && !s.winner) {
+      winners.sort(function (a, b) { return usdReserve(s, b) - usdReserve(s, a); });
+      s.winner = { country: winners[0], round: s.round };
+    }
+    s.ranking = ranking(s);
+    return s;
+  }
+
+  // Maak de laatste afgeronde ronde ongedaan (terug naar 'open' van die ronde)
+  function undoRound(state) {
+    var s = copy(state);
+    if (s.phase === 'verwerken' && s.processing) {
+      s.countries = s.processing.snapshot.countries; s.processing = null; s.phase = 'open'; return s;
+    }
+    if (!s.rounds.length) return s;
+    var last = s.rounds.pop();
+    s.countries = last.snapshot.countries;
+    s.rates = last.ratesBefore;
+    s.rateHistory.pop(); s.reserveHistory.pop();
+    s.round = last.round; s.phase = 'open';
+    if (s.winner && s.winner.round >= last.round) s.winner = null;
+    s.ranking = ranking(s);
+    return s;
+  }
+
+  function nextRound(state) { var s = copy(state); s.round += 1; s.phase = 'open'; s.timerEnd = null; return s; }
+
+  function pct(s, id, good) { var n = GOODS[good].need; return Math.min(100, 100 * s.countries[id].imported[good] / n); }
+  function avgPct(s, id) { var c = s.countries[id], t = 0, n = 0; for (var g in c.imported) { t += pct(s, id, g); n++; } return t / n; }
+  function complete(s, id) { var c = s.countries[id]; for (var g in c.imported) if (c.imported[g] < GOODS[g].need) return false; return true; }
+  function usdReserve(s, id) { return s.countries[id].reserve * s.rates[COUNTRIES[id].cur]; }
+  function ranking(s) {
+    return COUNTRY_ORDER.slice().sort(function (a, b) {
+      if (s.winner && s.winner.country === a) return -1;
+      if (s.winner && s.winner.country === b) return 1;
+      var d = avgPct(s, b) - avgPct(s, a); if (Math.abs(d) > 1e-9) return d;
+      return usdReserve(s, b) - usdReserve(s, a);
+    });
+  }
+
+  function fmtInt(x) { return Math.round(x).toLocaleString('nl-NL'); }
+
+  return {
+    CUR: CUR, CUR_ORDER: CUR_ORDER, GOODS: GOODS, GOOD_ORDER: GOOD_ORDER, COUNTRIES: COUNTRIES, COUNTRY_ORDER: COUNTRY_ORDER,
+    RESERVE_LEVELS: RESERVE_LEVELS, KOERS_LEVELS: KOERS_LEVELS, BUFFER_USD: BUFFER_USD, MIN_RESERVE: MIN_RESERVE,
+    defaultConfig: defaultConfig, newState: newState, cross: cross, orderCost: orderCost,
+    beginProcessing: beginProcessing, processNext: processNext, finishRound: finishRound, undoRound: undoRound, nextRound: nextRound,
+    pct: pct, avgPct: avgPct, complete: complete, usdReserve: usdReserve, ranking: ranking, copy: copy, fmtInt: fmtInt
+  };
+})();
+if (typeof module !== 'undefined') module.exports = WK;
+</script>
+<script>// ===== Webapp Klaslokaalexperiment Wisselkoersen =====
+(function () {
+  var SB_URL = 'https://sislandwzwhxldcjqnxq.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpc2xhbmR3endoeGxkY2pxbnhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MTA0ODMsImV4cCI6MjEwODk4NjQ4M30.EuGCwkBd_JkedOekyim-9VVQCv81q_aV01HaTVNirhM';
+  var DEMO = /[?&]demo/.test(location.search);
+  var POLL_MS = 1500;
+
+  // ---------- opslag ----------
+  function sbFetch(method, path, body, prefer) {
+    var h = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+    if (prefer) h.Prefer = prefer;
+    return fetch(SB_URL + '/rest/v1/' + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { var e = new Error(t || r.statusText); e.status = r.status; throw e; });
+        if (r.status === 204) return null;
+        return r.text().then(function (t) { return t ? JSON.parse(t) : null; });
+      });
+  }
+  var SupaStore = {
+    createGame: function (code, pin, state) { return sbFetch('POST', 'wk_games', { code: code, pin: pin, state: state }, 'return=minimal'); },
+    getGame: function (code) { return sbFetch('GET', 'wk_games?code=eq.' + enc(code) + '&select=state,version,pin').then(function (r) { return r && r[0] || null; }); },
+    saveGame: function (code, version, state) {
+      return sbFetch('PATCH', 'wk_games?code=eq.' + enc(code) + '&version=eq.' + version, { state: state, version: version + 1 }, 'return=representation')
+        .then(function (r) { return r && r.length ? { ok: true, version: version + 1 } : { ok: false }; });
+    },
+    listOrders: function (code, round) { return sbFetch('GET', 'wk_orders?game=eq.' + enc(code) + '&round=eq.' + round + '&select=*'); },
+    upsertOrder: function (row) { return sbFetch('POST', 'wk_orders?on_conflict=game,round,country', row, 'resolution=merge-duplicates,return=representation'); },
+    deleteOrder: function (code, round, country) { return sbFetch('DELETE', 'wk_orders?game=eq.' + enc(code) + '&round=eq.' + round + '&country=eq.' + country); }
+  };
+  var LocalStore = {
+    _g: function (code) { try { return JSON.parse(localStorage.getItem('wkdemo_g_' + code)); } catch (e) { return null; } },
+    _o: function (code) { try { return JSON.parse(localStorage.getItem('wkdemo_o_' + code)) || []; } catch (e) { return []; } },
+    createGame: function (code, pin, state) { localStorage.setItem('wkdemo_g_' + code, JSON.stringify({ state: state, version: 0, pin: pin })); return Promise.resolve(); },
+    getGame: function (code) { return Promise.resolve(this._g(code)); },
+    saveGame: function (code, version, state) {
+      var g = this._g(code); if (!g || g.version !== version) return Promise.resolve({ ok: false });
+      g.state = state; g.version = version + 1; localStorage.setItem('wkdemo_g_' + code, JSON.stringify(g)); return Promise.resolve({ ok: true, version: g.version });
+    },
+    listOrders: function (code, round) { return Promise.resolve(this._o(code).filter(function (o) { return o.round === round; })); },
+    upsertOrder: function (row) {
+      var all = this._o(row.game), f = null;
+      all.forEach(function (o) { if (o.round === row.round && o.country === row.country) f = o; });
+      if (!f) { f = { id: 'o' + Math.random().toString(36).slice(2), status: 'concept', submitted_at: null }; all.push(f); }
+      var wasIn = f.status === 'ingediend';
+      for (var k in row) f[k] = row[k];
+      if (f.status === 'ingediend' && !wasIn) f.submitted_at = new Date().toISOString();
+      if (f.status !== 'ingediend') f.submitted_at = null;
+      localStorage.setItem('wkdemo_o_' + row.game, JSON.stringify(all)); return Promise.resolve([f]);
+    },
+    deleteOrder: function (code, round, country) {
+      var all = this._o(code).filter(function (o) { return !(o.round === round && o.country === country); });
+      localStorage.setItem('wkdemo_o_' + code, JSON.stringify(all)); return Promise.resolve();
+    }
+  };
+  var Store = DEMO ? LocalStore : SupaStore;
+
+  // ---------- hulpfuncties ----------
+  var C = WK.COUNTRIES, G = WK.GOODS, CU = WK.CUR;
+  function enc(s) { return encodeURIComponent(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function nl(x, d) { return Number(x).toLocaleString('nl-NL', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  function sig(x) { if (!isFinite(x)) return '–'; var a = Math.abs(x), d = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : Math.min(8, 3 - Math.floor(Math.log10(a))); return nl(x, d); }
+  function money(x, cur) { var t = CU[cur].teken; return (t === '€' || t === '¥') ? t + ' ' + nl(x) : nl(x) + ' ' + t; }
+  function curName(cur) { return CU[cur].naam; }
+  function unitName(cur) { return cur === 'EUR' ? 'euro' : cur === 'JPY' ? 'yen' : cur === 'TL' ? 'TL' : 'SAR'; }
+  function pctTxt(d) { var p = d * 100; if (Math.abs(p) < 0.05) return '<span class="muted">0,0%</span>'; return '<span class="' + (p > 0 ? 'up' : 'down') + '">' + (p > 0 ? '▲ +' : '▼ ') + nl(p, 1) + '%</span>'; }
+  function flag(id) { return '<span class="flag" style="background:' + C[id].kleur + '"></span>'; }
+  function timeTxt(iso) { if (!iso) return ''; var d = new Date(iso); return d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  function goodLabel(g) { return G[g].naam; }
+  function qg(q, g) { return nl(q) + ' ' + (G[g].eenheid === G[g].naam ? G[g].naam : G[g].eenheid + ' ' + G[g].naam); }
+  function importsOf(id) { return WK.GOOD_ORDER.filter(function (g) { return g !== C[id].good; }); }
+  function phaseLabel(p) { return { lobby: 'Voorbereiding', open: 'Ronde open – opdrachten indienen', verwerken: 'Banken verwerken de opdrachten', resultaat: 'Resultaat van de ronde', einde: 'Einde van het spel' }[p] || p; }
+  function newCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+  function roleHref(r) { return location.pathname + location.search + '#/' + APP.code + '/' + r; }
+  var SING = { stuks: 'stuk', vaten: 'vat', dozen: 'doos', kisten: 'kist', "auto's": 'auto' };
+  function gameUrl() { return location.origin + location.pathname + (DEMO ? '?demo=1' : ''); }
+
+  // ---------- toestand ----------
+  var APP = { code: null, role: null, game: null, orders: [], ui: {}, err: '', lastSig: '', busy: false, slides: null };
+  window.APP = APP;
+
+  function route() {
+    var m = location.hash.replace(/^#\/?/, '').split('/');
+    APP.code = m[0] ? m[0].toUpperCase() : null;
+    APP.role = m[1] || null;
+    APP.game = null; APP.orders = []; APP.lastSig = ''; APP.err = '';
+    refresh();
+  }
+  function go(code, role) { location.hash = '#/' + (code || '') + (role ? '/' + role : ''); }
+
+  function refresh() {
+    if (!APP.code) { render(); return Promise.resolve(); }
+    return Store.getGame(APP.code).then(function (g) {
+      if (!g) { APP.err = 'Er is geen spel met code ' + APP.code + '.'; APP.game = null; render(); return; }
+      APP.game = g;
+      var st = g.state;
+      return Store.listOrders(APP.code, st.round).then(function (o) { APP.orders = o || []; APP.err = ''; render(); });
+    }).catch(function (e) { APP.err = 'Geen verbinding met de server. Ik probeer het opnieuw…'; render(true); });
+  }
+  setInterval(function () { if (APP.code && !APP.busy && !document.hidden) refresh(); }, POLL_MS);
+  setInterval(function () { var t = document.querySelectorAll('[data-timer]'); for (var i = 0; i < t.length; i++) t[i].innerHTML = timerTxt(t[i].getAttribute('data-timer')); }, 500);
+  function timerTxt(iso) { if (!iso) return ''; var s = Math.max(0, Math.round((new Date(iso) - Date.now()) / 1000)); return '⏱ ' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+
+  // Bewerk de spelstatus met versiecontrole
+  function mutate(fn) {
+    APP.busy = true;
+    return Store.getGame(APP.code).then(function (g) {
+      var ns = fn(WK.copy(g.state), g);
+      if (!ns) return { ok: true };
+      return Store.saveGame(APP.code, g.version, ns);
+    }).then(function (r) {
+      APP.busy = false;
+      if (!r.ok) { APP.err = 'Iemand anders wijzigde het spel tegelijk. Probeer het nog eens.'; }
+      return refresh();
+    }).catch(function (e) { APP.busy = false; APP.err = 'Opslaan mislukt: ' + e.message; render(true); });
+  }
+  function myOrder(id) { for (var i = 0; i < APP.orders.length; i++) if (APP.orders[i].country === id) return APP.orders[i]; return null; }
+  function upsert(row) {
+    APP.busy = true;
+    row.game = APP.code; row.round = APP.game.state.round;
+    return Store.upsertOrder(row).then(function () { APP.busy = false; return refresh(); })
+      .catch(function (e) { APP.busy = false; APP.err = 'Opslaan mislukt: ' + e.message; render(true); });
+  }
+  function isTeacher() { return sessionStorage.getItem('wk_pin_' + APP.code) === (APP.game && APP.game.pin); }
+
+  // ---------- render ----------
+  function render(force) {
+    var sig = JSON.stringify([APP.code, APP.role, APP.game && APP.game.version, APP.orders, APP.err, APP.ui, APP.slides]);
+    if (!force && sig === APP.lastSig) return;
+    APP.lastSig = sig;
+    var root = document.getElementById('app');
+    var a = document.activeElement, fid = a && a.id, s1 = a && a.selectionStart, s2 = a && a.selectionEnd;
+    var html;
+    try {
+      if (!APP.code) html = viewHome();
+      else if (!APP.game) html = topbar('') + '<div class="wrap"><div class="card">' + (APP.err ? '<p class="err">' + esc(APP.err) + '</p>' : '<p>Laden…</p>') + '<button class="btn sec" data-act="home">Terug</button></div></div>';
+      else if (!APP.role) html = viewChooseRole();
+      else if (APP.role === 'bord') html = viewBoard();
+      else if (APP.role === 'bank') html = viewBank();
+      else if (/^(DE|SA|TR|FR|JP)-(A|B)$/.test(APP.role)) html = viewCountry(APP.role.slice(0, 2), APP.role.slice(3));
+      else html = viewChooseRole();
+    } catch (e) { html = '<div class="wrap"><div class="alert">Fout bij weergeven: ' + esc(e.message) + '</div></div>'; console.error(e); }
+    if (APP.slides !== null) html += viewSlides();
+    root.innerHTML = html;
+    if (fid) { var el = document.getElementById(fid); if (el) { el.focus(); try { if (s1 != null) el.setSelectionRange(s1, s2); } catch (e) {} } }
+  }
+
+  function topbar(right) {
+    var st = APP.game && APP.game.state;
+    return '<div class="topbar"><div class="wrap"><b>Klaslokaalexperiment Wisselkoersen</b><div class="row">' +
+      (APP.code ? '<span class="pill">Spelcode ' + esc(APP.code) + '</span>' : '') +
+      (st ? '<span class="pill">Ronde ' + st.round + ' · ' + esc(phaseLabel(st.phase)) + '</span>' : '') +
+      (st && st.timerEnd && st.phase === 'open' ? '<span class="pill timer" data-timer="' + st.timerEnd + '">' + timerTxt(st.timerEnd) + '</span>' : '') +
+      (right || '') + (DEMO ? '<span class="pill">DEMO</span>' : '') + '</div></div></div>';
+  }
+
+  function viewHome() {
+    var u = APP.ui;
+    return topbar('') + '<div class="wrap"><div class="hero"><h1>Klaslokaalexperiment Wisselkoersen</h1>' +
+      '<p class="muted">Vijf landen handelen met elkaar. Wie voorziet het eerst in alle behoeften van het eigen land?</p></div>' +
+      '<div class="grid g2"><div class="card"><h2>Meedoen</h2><p>Vul de spelcode in die op het bord staat.</p>' +
+      '<div class="row"><input id="joincode" data-ui="joincode" maxlength="4" placeholder="CODE" style="text-transform:uppercase;width:130px;font-size:1.3rem;letter-spacing:.15em" value="' + esc(u.joincode || '') + '">' +
+      '<button class="btn big" data-act="join">Verder</button></div></div>' +
+      '<div class="card"><h2>Nieuw spel (docent)</h2>' +
+      '<label for="variant">Versie</label><select id="variant" data-ui="variant"><option value="intro"' + (u.variant !== 'gevorderden' ? ' selected' : '') + '>Introductieversie (vóór de lessen)</option><option value="gevorderden"' + (u.variant === 'gevorderden' ? ' selected' : '') + '>Versie voor gevorderden (na de lessen)</option></select>' +
+      '<div style="height:8px"></div><label for="pin">Kies een docentcode (om het spel te bedienen)</label><input id="pin" data-ui="pin" type="password" value="' + esc(u.pin || '') + '" placeholder="bijv. 4821">' +
+      '<div style="height:10px"></div><button class="btn big" data-act="create">Spel aanmaken</button>' +
+      (DEMO ? '<p class="note" style="margin-top:12px">Demomodus: alles wordt alleen in deze browser opgeslagen. Open de schermen in verschillende tabbladen om het spel uit te proberen.</p>' : '') +
+      '</div></div>' + (APP.err ? '<p class="err">' + esc(APP.err) + '</p>' : '') + '</div>';
+  }
+
+  function viewChooseRole() {
+    var h = topbar('') + '<div class="wrap"><h1>Kies je scherm</h1><p class="muted">Elk land heeft twee schermen: <b>A – Handel</b> (de importeurs) en <b>B – Ministerie</b> (regeringsleider en statistiek).</p><div class="rolegrid">';
+    WK.COUNTRY_ORDER.forEach(function (id) {
+      h += '<a class="rolebtn" style="--c:' + C[id].kleur + '" href="' + roleHref(id + '-A') + '"><b>' + C[id].naam + ' – A</b><small>Handel: importopdrachten</small></a>';
+      h += '<a class="rolebtn" style="--c:' + C[id].kleur + '" href="' + roleHref(id + '-B') + '"><b>' + C[id].naam + ' – B</b><small>Ministerie: rekenen, strategie, goedkeuren</small></a>';
+    });
+    h += '</div><h2 style="margin-top:22px">Overige schermen</h2><div class="rolegrid">' +
+      '<a class="rolebtn" style="--c:#1f2a36" href="' + roleHref('bank') + '"><b>Internationale banken</b><small>Verwerken van de opdrachten</small></a>' +
+      '<a class="rolebtn" style="--c:#c9822b" href="' + roleHref('bord') + '"><b>Bord (docent)</b><small>Projectiescherm en bediening</small></a></div>';
+    if (DEMO) h += '<p class="note" style="margin-top:16px">Demo: open elk scherm in een nieuw tabblad met de middelste muisknop.</p>';
+    return h + '</div>';
+  }
+
+  // ---------- gedeelde onderdelen ----------
+  function rateMatrix(st) {
+    var h = '<table class="mono"><tr><th>1 eenheid</th>';
+    WK.CUR_ORDER.forEach(function (k) { h += '<th class="num">in ' + unitName(k) + '</th>'; });
+    h += '</tr>';
+    WK.CUR_ORDER.forEach(function (a) {
+      h += '<tr><td><span class="flag" style="background:var(--' + a + ')"></span>1 ' + unitName(a) + ' =</td>';
+      WK.CUR_ORDER.forEach(function (b) { h += '<td class="num">' + (a === b ? '<span class="muted">1</span>' : sig(WK.cross(st.rates, a, b))) + '</td>'; });
+      h += '</tr>';
+    });
+    return h + '</table>';
+  }
+  function usdTable(st) {
+    var last = st.rounds[st.rounds.length - 1];
+    var h = '<table class="mono"><tr><th>Valuta</th><th class="num">1 eenheid = … dollar</th><th class="num">vorige ronde</th><th class="num">sinds start</th></tr>';
+    WK.CUR_ORDER.forEach(function (k) {
+      h += '<tr><td><span class="flag" style="background:var(--' + k + ')"></span>' + curName(k) + '</td><td class="num">' + sig(st.rates[k]) + '</td><td class="num">' +
+        (last ? pctTxt(last.change[k]) : '<span class="muted">–</span>') + '</td><td class="num">' + pctTxt(st.rates[k] / CU[k].start - 1) + '</td></tr>';
+    });
+    return h + '</table>';
+  }
+  function rateChart(st, w, hgt) {
+    w = w || 520; hgt = hgt || 220;
+    var hist = st.rateHistory, n = hist.length, pad = { l: 40, r: 64, t: 12, b: 26 };
+    var vals = []; hist.forEach(function (r) { WK.CUR_ORDER.forEach(function (k) { vals.push(100 * r[k] / CU[k].start); }); });
+    var lo = Math.min.apply(null, vals.concat([90])), hi = Math.max.apply(null, vals.concat([110]));
+    lo = Math.floor(lo / 10) * 10; hi = Math.ceil(hi / 10) * 10;
+    var X = function (i) { return pad.l + (n <= 1 ? 0 : i * (w - pad.l - pad.r) / Math.max(1, n - 1)); };
+    var Y = function (v) { return pad.t + (hi - v) * (hgt - pad.t - pad.b) / (hi - lo); };
+    var s = '<svg viewBox="0 0 ' + w + ' ' + hgt + '" width="100%" role="img" aria-label="Koersverloop">';
+    for (var v = lo; v <= hi; v += (hi - lo > 80 ? 20 : 10)) s += '<line x1="' + pad.l + '" x2="' + (w - pad.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 100 ? '#9aa6b1' : '#e8e2d6') + '" ' + (v === 100 ? 'stroke-dasharray="4 3"' : '') + '/><text x="' + (pad.l - 6) + '" y="' + (Y(v) + 4) + '" font-size="11" text-anchor="end" fill="#5d6b78">' + v + '</text>';
+    for (var i = 0; i < n; i++) s += '<text x="' + X(i) + '" y="' + (hgt - 8) + '" font-size="11" text-anchor="middle" fill="#5d6b78">' + (i === 0 ? 'start' : 'r' + i) + '</text>';
+    var labels = [];
+    WK.CUR_ORDER.forEach(function (k) {
+      var pts = hist.map(function (r, i) { return X(i) + ',' + Y(100 * r[k] / CU[k].start); }).join(' ');
+      var col = (getComputedStyle(document.documentElement).getPropertyValue('--' + k) || '#333').trim();
+      s += '<polyline fill="none" stroke="' + col + '" stroke-width="2.5" points="' + pts + '"/>';
+      hist.forEach(function (r, i) { s += '<circle cx="' + X(i) + '" cy="' + Y(100 * r[k] / CU[k].start) + '" r="3" fill="' + col + '"/>'; });
+      labels.push({ y: Y(100 * hist[n - 1][k] / CU[k].start), k: k, col: col });
+    });
+    labels.sort(function (a, b) { return a.y - b.y; });
+    for (var j = 1; j < labels.length; j++) if (labels[j].y - labels[j - 1].y < 13) labels[j].y = labels[j - 1].y + 13;
+    labels.forEach(function (l) { s += '<text x="' + (X(n - 1) + 8) + '" y="' + (l.y + 4) + '" font-size="12" font-weight="700" fill="' + l.col + '">' + unitName(l.k) + '</text>'; });
+    return s + '</svg><small class="muted">Index: koers bij de start = 100.</small>';
+  }
+  function needsTable(st, id, compact) {
+    var c = st.countries[id], h = '<table class="mono"><tr><th>Product</th><th class="num">nodig</th><th class="num">binnen</th>' + (compact ? '' : '<th class="num">nog nodig</th>') + '<th style="width:30%"></th></tr>';
+    h += '<tr><td>' + goodLabel(C[id].good) + ' <small class="muted">(eigen)</small></td><td class="num">' + nl(G[C[id].good].need) + '</td><td class="num">' + nl(G[C[id].good].need) + '</td>' + (compact ? '' : '<td class="num">0</td>') + '<td><div class="bar"><i style="width:100%;background:' + C[id].kleur + '"></i></div></td></tr>';
+    importsOf(id).forEach(function (g) {
+      var p = WK.pct(st, id, g);
+      h += '<tr><td>' + goodLabel(g) + '</td><td class="num">' + nl(G[g].need) + '</td><td class="num">' + nl(c.imported[g]) + '</td>' + (compact ? '' : '<td class="num">' + nl(Math.max(0, G[g].need - c.imported[g])) + '</td>') + '<td><div class="bar"><i style="width:' + p + '%;background:' + C[id].kleur + '"></i></div></td></tr>';
+    });
+    return h + '</table>';
+  }
+  function ownRates(st, id) {
+    var own = C[id].cur, h = '<table class="mono"><tr><th>Koers deze ronde</th><th class="num">in ' + unitName(own) + '</th></tr>';
+    WK.CUR_ORDER.forEach(function (k) { if (k !== own) h += '<tr><td><span class="flag" style="background:var(--' + k + ')"></span>1 ' + unitName(k) + ' =</td><td class="num">' + sig(WK.cross(st.rates, k, own)) + ' ' + unitName(own) + '</td></tr>'; });
+    return h + '</table>';
+  }
+  function priceTable(id) {
+    var h = '<table><tr><th>Product</th><th>land</th><th class="num">prijs</th></tr>';
+    importsOf(id).forEach(function (g) { h += '<tr><td>' + goodLabel(g) + '</td><td>' + flag(G[g].van) + C[G[g].van].naam + '</td><td class="num">' + money(G[g].prijs, G[g].cur) + ' per ' + SING[G[g].eenheid] + '</td></tr>'; });
+    return h + '</table>';
+  }
+  function lastRound(st) { return st.rounds[st.rounds.length - 1]; }
+  function txList(list, showCalc) {
+    if (!list.length) return '<p class="muted">Geen opdrachten.</p>';
+    return list.map(function (o, i) {
+      return '<div class="txline ' + (o.valid ? 'ok' : 'bad') + '"><span class="n">' + (i + 1) + '</span><span>' + flag(o.country) + C[o.country].naam + '</span>' +
+        '<span>' + qg(o.qty, o.good) + ' uit ' + C[G[o.good].van].naam + '</span>' +
+        '<span class="mono">' + (o.valid ? money(o.amountExp, o.expCur) + (o.expCur !== o.impCur ? ' = ' + money(o.cost, o.impCur) : '') : '<b class="err">Ongeldig:</b> ' + esc(o.reason)) + '</span>' +
+        '<span>' + (o.valid ? '<span class="tag ok">geldig</span>' : '<span class="tag bad">ongeldig</span>') + '</span></div>';
+    }).join('');
+  }
+  function orderStatusTag(o) {
+    if (!o || !o.good || !o.qty) return '<span class="tag">nog niets</span>';
+    if (o.status === 'ingediend') return '<span class="tag ok">ingediend ' + timeTxt(o.submitted_at) + '</span>';
+    return '<span class="tag warn">concept</span>';
+  }
+
+  // ---------- BORD ----------
+  function viewBoard() {
+    var st = APP.game.state, teacher = isTeacher();
+    var h = topbar('<button class="btn sm sec" data-act="slides" style="color:#fff;border-color:rgba(255,255,255,.5);background:transparent">Spelregels</button>');
+    h += '<div class="board">';
+    if (APP.err) h += '<p class="err">' + esc(APP.err) + '</p>';
+    if (st.winner) h += '<div class="banner" style="margin-bottom:12px">🏆 ' + C[st.winner.country].naam + ' heeft als eerste in alle behoeften voorzien (ronde ' + st.winner.round + ').</div>';
+    if (st.phase === 'lobby') {
+      h += '<div class="grid g2"><div class="card"><h2>Doe mee</h2><p>Ga naar</p><p class="mono" style="font-size:1.2rem;word-break:break-all"><b>' + esc(gameUrl()) + '</b></p><p>en vul deze code in:</p><div class="codebox">' + esc(APP.code) + '</div>' +
+        '<p class="muted">Kies daarna het scherm van jouw groep (A of B).</p></div><div class="card"><h2>' + (st.config.variant === 'gevorderden' ? 'Versie voor gevorderden' : 'Introductieversie') + '</h2>' + startTable(st) + '</div></div>';
+    } else if (st.phase === 'einde') {
+      h += endView(st);
+    } else {
+      h += '<div class="board-main"><div><div class="ctgrid">';
+      WK.COUNTRY_ORDER.forEach(function (id) { h += countryTile(st, id); });
+      h += '</div>' + boardTx(st) + '</div><div class="grid"><div class="card"><h3>Wisselkoersen</h3>' + usdTable(st) + '<div style="height:8px"></div>' + rateMatrix(st) + '</div><div class="card"><h3>Koersverloop</h3>' + rateChart(st) + '</div></div></div>';
+    }
+    h += '</div>' + controls(st, teacher);
+    return h;
+  }
+  function startTable(st) {
+    var h = '<table><tr><th>Land</th><th>exporteert</th><th class="num">voorraad</th><th class="num">prijs</th><th class="num">beginreserve</th></tr>';
+    WK.COUNTRY_ORDER.forEach(function (id) { var g = G[C[id].good]; h += '<tr><td>' + flag(id) + C[id].naam + '</td><td>' + g.naam + '</td><td class="num">' + nl(st.countries[id].stock) + ' ' + g.eenheid + '</td><td class="num">' + money(g.prijs, g.cur) + '</td><td class="num">' + money(st.countries[id].startReserve, C[id].cur) + '</td></tr>'; });
+    h += '</table><p class="muted" style="margin-top:8px">Elk land heeft nodig: 700 stuks electra, 11.000 vaten aardolie, 16.000 dozen kleding, 35.000 kisten voedsel en 75 auto\'s. Het eigen product heb je al.</p>';
+    return h;
+  }
+  function countryTile(st, id) {
+    var c = st.countries[id], o = myOrder(id), g = G[C[id].good];
+    var status = '';
+    if (st.phase === 'open') status = orderStatusTag(o).replace(/concept/, 'overleg…');
+    var h = '<div class="card ctile" style="--c:' + C[id].kleur + '"><h3><span>' + C[id].naam + '</span><small class="muted">' + unitName(C[id].cur) + '</small></h3>';
+    h += '<div class="kpi"><span>geld voor import</span><b class="big-num" style="font-size:1.25rem">' + money(c.reserve, C[id].cur) + '</b></div>';
+    h += '<div class="gl" style="margin:6px 0"><span>export: ' + g.naam + '</span><b class="mono">' + nl(c.stock) + '</b></div><div class="gl">';
+    importsOf(id).forEach(function (gg) { var p = WK.pct(st, id, gg); h += '<span>' + goodLabel(gg) + ' <small class="muted mono">' + nl(c.imported[gg]) + '/' + nl(G[gg].need) + '</small><div class="bar"><i style="width:' + p + '%;background:' + C[id].kleur + '"></i></div></span><b class="mono" style="font-size:.8rem">' + nl(p) + '%</b>'; });
+    h += '</div>' + (status ? '<div style="margin-top:8px">' + status + '</div>' : '') + '</div>';
+    return h;
+  }
+  function boardTx(st) {
+    if (st.phase === 'open') {
+      var n = APP.orders.filter(function (o) { return o.status === 'ingediend' && o.good; }).length;
+      return '<div class="card" style="margin-top:12px"><h3>Ronde ' + st.round + '</h3><p>Overleg in je land en dien één importopdracht in. ' + n + ' van de 5 landen hebben al ingediend. Wie het eerst komt, die het eerst maalt.</p></div>';
+    }
+    if (st.phase === 'verwerken') {
+      var p = st.processing;
+      return '<div class="card" style="margin-top:12px"><div class="spread"><h3>De internationale banken verwerken de opdrachten</h3><span class="tag acc">nog ' + p.queue.length + ' in de wachtrij</span></div>' + txList(p.done) + '<p class="muted" style="margin-top:6px">De koersen van deze ronde gelden voor alle opdrachten. Na de laatste opdracht worden de nieuwe koersen berekend.</p></div>';
+    }
+    if (st.phase === 'resultaat') {
+      var lr = lastRound(st);
+      return '<div class="card" style="margin-top:12px"><h3>Resultaat ronde ' + lr.round + '</h3>' + txList(lr.orders) + flowTable(lr) + '<p class="note" style="margin-top:8px">Noteer hoeveel geld jullie land nog heeft. Welke koers is gestegen of gedaald, en waardoor?</p></div>';
+    }
+    return '';
+  }
+  function flowTable(lr) {
+    var h = '<table class="mono" style="margin-top:10px"><tr><th>Valuta</th><th class="num">gevraagd (door buitenland)</th><th class="num">aangeboden</th><th class="num">koersverandering</th></tr>';
+    WK.CUR_ORDER.forEach(function (k) { var f = lr.flows[k]; h += '<tr><td><span class="flag" style="background:var(--' + k + ')"></span>' + curName(k) + '</td><td class="num">' + money(f.vraag, k) + '</td><td class="num">' + money(f.aanbod, k) + '</td><td class="num">' + pctTxt(lr.change[k]) + '</td></tr>'; });
+    return h + '</table><small class="muted">Handel tussen Duitsland en Frankrijk gaat in euro\'s en telt hier niet mee.</small>';
+  }
+  function endView(st) {
+    var rk = WK.ranking(st), h = '<div class="grid g2"><div class="card"><h2>Eindstand</h2><table class="mono"><tr><th>#</th><th>Land</th><th class="num">gemiddeld voorzien</th><th class="num">geld over</th></tr>';
+    rk.forEach(function (id, i) { h += '<tr><td>' + (i + 1) + '</td><td>' + flag(id) + C[id].naam + (st.winner && st.winner.country === id ? ' 🏆' : '') + '</td><td class="num">' + nl(WK.avgPct(st, id), 1) + '%</td><td class="num">' + money(st.countries[id].reserve, C[id].cur) + '</td></tr>'; });
+    h += '</table><p class="muted">Bij een gelijke stand telt het overgebleven geld (omgerekend in dollars).</p></div><div class="card"><h2>Koersen: begin en einde</h2><table class="mono"><tr><th>Valuta</th><th class="num">start</th><th class="num">einde</th><th class="num">verandering</th></tr>';
+    WK.CUR_ORDER.forEach(function (k) { h += '<tr><td>' + curName(k) + '</td><td class="num">' + sig(CU[k].start) + '</td><td class="num">' + sig(st.rates[k]) + '</td><td class="num">' + pctTxt(st.rates[k] / CU[k].start - 1) + '</td></tr>'; });
+    h += '</table><small class="muted">1 eenheid = … dollar</small>' + rateChart(st) + '</div></div>';
+    h += '<div class="card" style="margin-top:14px"><div class="spread"><h2>Logboek per ronde</h2><span class="noprint row"><button class="btn sm sec" data-act="csv">Download logboek (CSV)</button><button class="btn sm sec" data-act="print">Afdrukken</button></span></div>' + logTables(st) + '</div>';
+    return h;
+  }
+  function logTables(st) {
+    var h = '';
+    st.rounds.forEach(function (r) {
+      h += '<h3 style="margin-top:12px">Ronde ' + r.round + '</h3>' + txList(r.orders) + '<table class="mono" style="margin-top:6px"><tr><th>Valuta</th><th class="num">koers ervoor</th><th class="num">koers erna</th><th class="num">verandering</th></tr>';
+      WK.CUR_ORDER.forEach(function (k) { h += '<tr><td>' + curName(k) + '</td><td class="num">' + sig(r.ratesBefore[k]) + '</td><td class="num">' + sig(r.ratesAfter[k]) + '</td><td class="num">' + pctTxt(r.change[k]) + '</td></tr>'; });
+      h += '</table>';
+    });
+    return h || '<p class="muted">Nog geen rondes gespeeld.</p>';
+  }
+  function controls(st, teacher) {
+    if (!teacher) {
+      return '<div class="ctrl"><span>Bediening voor de docent:</span><input id="pinin" data-ui="pinin" type="password" placeholder="docentcode" style="width:140px"><button class="btn sm" data-act="unlock">Ontgrendel</button>' +
+        '<button class="btn sm sec" data-act="roles">Andere schermen</button></div>';
+    }
+    var h = '<div class="ctrl"><b>Docent</b>';
+    if (st.phase === 'lobby') {
+      h += settingsInline(st) + '<button class="btn" data-act="start">Start ronde 1</button>';
+    } else if (st.phase === 'open') {
+      h += '<button class="btn sec sm" data-act="timer" data-min="2">Timer 2 min</button><button class="btn sec sm" data-act="timer" data-min="4">Timer 4 min</button>' +
+        (st.timerEnd ? '<button class="btn sec sm" data-act="timer" data-min="0">Timer uit</button>' : '') +
+        '<button class="btn" data-act="close">Sluit ronde ' + st.round + '</button>' + (st.rounds.length ? '<button class="btn sec sm" data-act="undo">Vorige ronde opnieuw</button><button class="btn sec sm" data-act="end">Spel beëindigen</button>' : '');
+    } else if (st.phase === 'verwerken') {
+      h += '<span class="muted" style="color:#ccd">De bank verwerkt de opdrachten.</span><button class="btn sec sm" data-act="procnext">Verwerk volgende</button><button class="btn sm" data-act="finish">Verwerk alles en bereken koersen</button><button class="btn sec sm" data-act="undo">Ronde heropenen</button>';
+    } else if (st.phase === 'resultaat') {
+      h += '<button class="btn" data-act="next">Start ronde ' + (st.round + 1) + '</button><button class="btn sec sm" data-act="undo">Ronde opnieuw</button><button class="btn sec sm" data-act="end">Spel beëindigen</button>';
+    } else if (st.phase === 'einde') {
+      h += '<button class="btn sec sm" data-act="reopen">Terug naar het spel</button>';
+    }
+    h += '<span style="flex:1"></span><button class="btn sec sm" data-act="roles">Andere schermen</button><button class="btn sec sm" data-act="lock">Vergrendel</button></div>';
+    return h;
+  }
+  function settingsInline(st) {
+    var cf = st.config;
+    var sel = function (key, list, val) { return '<select data-set="' + key + '">' + list.map(function (l) { return '<option' + (l.id === val ? ' selected' : '') + '>' + l.id + '</option>'; }).join('') + '</select>'; };
+    return '<label style="margin:0;color:#fff">Reserve ' + sel('reserveLevel', WK.RESERVE_LEVELS, cf.reserveLevel) + '</label>' +
+      '<label style="margin:0;color:#fff">Koersreactie ' + sel('koersLevel', WK.KOERS_LEVELS, cf.koersLevel) + '</label>' +
+      '<label style="margin:0;color:#fff"><input type="checkbox" data-set="rekenplicht"' + (cf.rekenplicht !== false ? ' checked' : '') + '> rekenopdracht verplicht</label>';
+  }
+
+  // ---------- BANK ----------
+  function viewBank() {
+    var st = APP.game.state, u = APP.ui;
+    var h = topbar('') + '<div class="wrap">' + (APP.err ? '<p class="err">' + esc(APP.err) + '</p>' : '');
+    h += '<div class="spread"><h1>Internationale banken</h1></div>';
+    if (st.phase === 'lobby' || st.phase === 'open') {
+      var ing = APP.orders.filter(function (o) { return o.status === 'ingediend' && o.good; }).sort(function (a, b) { return a.submitted_at < b.submitted_at ? -1 : 1; });
+      h += '<div class="card"><h2>' + (st.phase === 'lobby' ? 'Het spel is nog niet begonnen' : 'Ronde ' + st.round + ' is open') + '</h2><p>De landen dienen hun importopdracht in. Jullie mogen pas verwerken als de docent de ronde sluit.</p>' +
+        '<h3>Binnengekomen (in volgorde van ontvangst)</h3>' + (ing.length ? '<table><tr><th>#</th><th>land</th><th>tijd</th></tr>' + ing.map(function (o, i) { return '<tr><td>' + (i + 1) + '</td><td>' + flag(o.country) + C[o.country].naam + '</td><td class="mono">' + timeTxt(o.submitted_at) + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">Nog niets ontvangen.</p>') + '</div>';
+      h += '<div class="card" style="margin-top:14px"><h3>Jullie taak</h3><div class="step"><i>1</i><div>Wacht tot de docent de ronde sluit.</div></div><div class="step"><i>2</i><div>Verwerk de opdrachten één voor één, in volgorde van ontvangst. Reken eerst zelf uit wat de importeur moet betalen.</div></div><div class="step"><i>3</i><div>Is een opdracht ongeldig? Dan meldt het scherm dat. Leg aan de klas uit waarom.</div></div><div class="step"><i>4</i><div>Bereken na de laatste opdracht de nieuwe koersen en schat per valuta de verandering in procenten.</div></div></div>';
+    } else if (st.phase === 'verwerken') {
+      var p = st.processing, nx = p.queue[0];
+      h += '<div class="grid g2"><div class="card"><h2>Volgende opdracht</h2>';
+      if (nx) {
+        var oc = WK.orderCost(st, nx.country, nx.good, nx.qty), gd = G[nx.good];
+        h += '<p class="big-num" style="font-size:1.2rem">' + flag(nx.country) + C[nx.country].naam + ' importeert ' + qg(nx.qty, nx.good) + ' uit ' + C[gd.van].naam + '</p>' +
+          '<p>Prijs: ' + money(gd.prijs, gd.cur) + ' per eenheid. Koers: 1 ' + unitName(gd.cur) + ' = ' + sig(oc.rate) + ' ' + unitName(oc.impCur) + '.</p>' +
+          '<label for="bankcalc">Wat moet ' + C[nx.country].naam + ' betalen in ' + unitName(oc.impCur) + '? (zelf uitrekenen)</label><div class="row"><input id="bankcalc" data-ui="bankcalc" inputmode="decimal" value="' + esc(u.bankcalc || '') + '" style="width:200px"><button class="btn sec sm" data-act="bankcheck">Controleer</button></div>' + (u.bankfb || '') +
+          '<div style="height:12px"></div><button class="btn big" data-act="procnext">Verwerk deze opdracht</button>';
+      } else {
+        h += '<p>Alle opdrachten zijn verwerkt.</p><button class="btn big ok" data-act="finish">Bereken de nieuwe koersen</button>';
+      }
+      h += '<p class="muted" style="margin-top:10px">Nog in de wachtrij: ' + p.queue.length + '</p></div><div class="card"><h2>Geld van de landen (nu)</h2>' + reservesTable(st) + '</div></div>';
+      h += '<div class="card" style="margin-top:14px"><h3>Verwerkt</h3>' + txList(p.done) + '</div>';
+    } else if (st.phase === 'resultaat' || st.phase === 'einde') {
+      var lr = lastRound(st);
+      h += '<div class="card"><h2>Koersveranderingen ronde ' + lr.round + '</h2><p>Schat eerst met de grafiek op het bord hoeveel procent elke koers is veranderd. Vul je schatting in (bijv. -12 of 8) en controleer.</p><table><tr><th>Valuta</th><th>jullie schatting (%)</th><th></th></tr>';
+      WK.CUR_ORDER.forEach(function (k) {
+        var key = 'est_' + lr.round + '_' + k, fb = '';
+        if (u['chk_' + key]) { var v = parseFloat(String(u[key] || '').replace(',', '.')), real = lr.change[k] * 100; fb = isNaN(v) ? '' : (Math.abs(v - real) <= 2 ? '<span class="tag ok">goed (' + nl(real, 1) + '%)</span>' : '<span class="tag bad">werkelijk ' + nl(real, 1) + '%</span>'); }
+        h += '<tr><td>' + curName(k) + '</td><td><input id="' + key + '" data-ui="' + key + '" value="' + esc(u[key] || '') + '" style="width:90px"></td><td>' + fb + '</td></tr>';
+      });
+      h += '</table><button class="btn sec" data-act="estcheck" data-r="' + lr.round + '" style="margin-top:8px">Controleer schattingen</button></div>' +
+        '<div class="card" style="margin-top:14px"><h3>Wat is er gebeurd?</h3>' + flowTable(lr) + '<p class="note" style="margin-top:8px">Omcirkel op jullie formulier de grootste stijging (blauw) en de grootste daling (rood).</p></div>';
+    }
+    return h + '</div>';
+  }
+  function reservesTable(st) {
+    var h = '<table class="mono"><tr><th>Land</th><th class="num">geld</th><th class="num">exportvoorraad</th></tr>';
+    WK.COUNTRY_ORDER.forEach(function (id) { h += '<tr><td>' + flag(id) + C[id].naam + '</td><td class="num">' + money(st.countries[id].reserve, C[id].cur) + '</td><td class="num">' + nl(st.countries[id].stock) + ' ' + G[C[id].good].eenheid + '</td></tr>'; });
+    return h + '</table>';
+  }
+
+  // ---------- LAND ----------
+  function viewCountry(id, screen) {
+    var st = APP.game.state, c = st.countries[id], cn = C[id], o = myOrder(id), u = APP.ui;
+    var h = topbar('') + '<div class="wrap">' + (APP.err ? '<p class="err">' + esc(APP.err) + '</p>' : '');
+    h += '<div class="spread" style="margin:8px 0 14px"><div class="country-head" style="--c:' + cn.kleur + '"><h1 style="margin:0">' + cn.naam + '</h1><span class="muted">Scherm ' + screen + ' – ' + (screen === 'A' ? 'Handel (importeurs)' : 'Ministerie (regeringsleider en statistiek)') + '</span></div>' +
+      '<div class="row"><div class="kpi"><span>geld om import te betalen</span><b class="big-num">' + money(c.reserve, cn.cur) + '</b></div><div class="kpi"><span>export ' + G[cn.good].naam + '</span><b class="big-num">' + nl(c.stock) + '</b></div></div></div>';
+    if (st.winner) h += '<div class="banner" style="margin-bottom:12px">🏆 ' + C[st.winner.country].naam + ' heeft gewonnen!</div>';
+    if (st.phase === 'lobby') h += '<div class="note" style="margin-bottom:14px">Het spel begint zo. Lees alvast wat jullie land nodig heeft en wat de producten kosten.</div>';
+    var left = '', right = '';
+    if (screen === 'A') { left = handelPanel(st, id, o, u); right = '<div class="card"><h3>Wat heeft ' + cn.naam + ' nodig?</h3>' + needsTable(st, id) + '</div><div class="card"><h3>Prijzen in het buitenland</h3>' + priceTable(id) + '</div>'; }
+    else { left = ministeriePanel(st, id, o, u); right = '<div class="card"><h3>Koersen</h3>' + ownRates(st, id) + '</div><div class="card"><h3>Stand van alle landen</h3>' + allCountries(st) + '</div><div class="card"><h3>Koersverloop</h3>' + rateChart(st, 460, 200) + '</div><div class="card"><h3>Wat heeft ' + cn.naam + ' nodig?</h3>' + needsTable(st, id, true) + '</div>'; }
+    h += '<div class="grid g2"><div class="grid" style="align-content:start">' + left + '</div><div class="grid" style="align-content:start">' + right + '</div></div>';
+    h += '<p style="margin-top:16px"><button class="btn sec sm" data-act="slides">Spelregels</button> <button class="btn sec sm" data-act="roles">Ander scherm</button></p>';
+    return h + '</div>';
+  }
+  function resultOfMine(st, id) {
+    var lr = lastRound(st); if (!lr) return '';
+    var mine = lr.orders.filter(function (x) { return x.country === id; })[0];
+    var sold = lr.orders.filter(function (x) { return x.valid && G[x.good].van === id; });
+    var h = '<div class="card"><h3>Ronde ' + lr.round + ': wat is er gebeurd?</h3>';
+    if (!mine) h += '<p>Jullie hebben in deze ronde niets geïmporteerd.</p>';
+    else if (mine.valid) h += '<div class="success">Geïmporteerd: ' + qg(mine.qty, mine.good) + '. Betaald: <b>' + money(mine.cost, mine.impCur) + '</b>' + (mine.expCur !== mine.impCur ? ' (= ' + money(mine.amountExp, mine.expCur) + ')' : '') + '.</div>';
+    else h += '<div class="alert">Jullie opdracht was ongeldig: ' + esc(mine.reason) + '</div>';
+    h += '<p style="margin-top:8px">' + (sold.length ? 'Gekocht bij jullie: ' + sold.map(function (x) { return C[x.country].naam + ' (' + nl(x.qty) + ')'; }).join(', ') + '.' : 'Niemand heeft deze ronde bij jullie gekocht.') + '</p>';
+    var k = C[id].cur; h += '<p>Koers van de ' + curName(k) + ': ' + pctTxt(lr.change[k]) + '</p>';
+    return h + '</div>';
+  }
+  function handelPanel(st, id, o, u) {
+    var h = '';
+    if (st.phase === 'resultaat' || st.phase === 'einde') h += resultOfMine(st, id);
+    if (st.phase === 'verwerken') h += '<div class="card"><h3>De banken verwerken de opdrachten</h3><p>Kijk op het bord. Jullie opdracht: ' + (o && o.status === 'ingediend' && o.good ? qg(o.qty, o.good) : 'geen') + '.</p></div>';
+    if (st.phase === 'open' || st.phase === 'lobby') {
+      var open = st.phase === 'open';
+      h += '<div class="card"><h2>Importopdracht ronde ' + st.round + '</h2>';
+      if (o && o.status === 'ingediend' && o.good) {
+        h += '<div class="success">Ingediend om ' + timeTxt(o.submitted_at) + ': <b>' + qg(o.qty, o.good) + '</b> uit ' + C[G[o.good].van].naam + '.</div><p class="muted">Wacht tot de docent de ronde sluit.</p><button class="btn bad sm" data-act="withdraw">Intrekken (dan verliezen jullie je plek in de rij)</button>';
+      } else {
+        var gsel = u['good_' + id] || (o && o.good) || '', qty = u['qty_' + id] != null ? u['qty_' + id] : (o && o.qty ? String(o.qty) : '');
+        h += '<p>Per ronde mag maar <b>één soort product</b> geïmporteerd worden. Overleg eerst met scherm B.</p><label for="good_' + id + '">Product</label><select id="good_' + id + '" data-ui="good_' + id + '"' + (open ? '' : ' disabled') + '><option value="">— kies —</option>';
+        importsOf(id).forEach(function (g) { h += '<option value="' + g + '"' + (g === gsel ? ' selected' : '') + '>' + goodLabel(g) + ' uit ' + C[G[g].van].naam + ' (nog ' + nl(Math.max(0, G[g].need - st.countries[id].imported[g])) + ' nodig)</option>'; });
+        h += '</select><div style="height:8px"></div><label for="qty_' + id + '">Aantal ' + (gsel ? G[gsel].eenheid : '') + '</label><input id="qty_' + id + '" data-ui="qty_' + id + '" inputmode="numeric" value="' + esc(qty) + '"' + (open ? '' : ' disabled') + ' style="width:180px">' +
+          '<div style="height:12px"></div><button class="btn big" data-act="concept"' + (open ? '' : ' disabled') + '>Stuur naar ministerie (B)</button>';
+        if (o && o.good && o.qty) h += '<p class="note" style="margin-top:10px">Voorstel bij het ministerie: ' + qg(o.qty, o.good) + '. Scherm B rekent de kosten uit en dient de opdracht in.</p>';
+      }
+      h += '</div>';
+    }
+    h += '<div class="card"><h3>Koersen</h3>' + ownRates(st, id) + '</div>';
+    return h;
+  }
+  function ministeriePanel(st, id, o, u) {
+    var h = '', cn = C[id], cf = st.config;
+    if (st.phase === 'resultaat' || st.phase === 'einde') {
+      h += resultOfMine(st, id);
+      var lr = lastRound(st), pr = APP.ui['pred_' + id + '_' + lr.round];
+      h += '<div class="card"><h3>Statistiek: hoe veranderde jullie geld?</h3>' + reserveBreakdown(st, id, lr) + (pr ? '<p>Jullie voorspelling: <b>' + esc(pr) + '</b>. ' + predictFb(pr, lr.change[cn.cur]) + '</p>' : '') + '<p class="note">Noteer op jullie formulier hoeveel geld er nog is, en of dat meevalt of tegenvalt. Leg uit waardoor.</p></div>';
+    }
+    if (st.phase === 'verwerken') h += '<div class="card"><h3>De banken verwerken de opdrachten</h3><p>Kijk op het bord hoe de opdrachten worden verwerkt.</p></div>';
+    if (st.phase === 'open' || st.phase === 'lobby') {
+      h += '<div class="card"><h2>Ronde ' + st.round + ': goedkeuren en indienen</h2>';
+      if (!o || !o.good || !o.qty) h += '<p class="muted">Scherm A heeft nog geen voorstel gestuurd. Jullie mogen ook besluiten om deze ronde niets te importeren.</p>';
+      else if (o.status === 'ingediend') h += '<div class="success">Ingediend om ' + timeTxt(o.submitted_at) + ': <b>' + qg(o.qty, o.good) + '</b>.</div>';
+      else {
+        var oc = WK.orderCost(st, id, o.good, o.qty), key = 'calc_' + id + '_' + st.round + '_' + o.good + '_' + o.qty, tries = u['tries_' + key] || 0, ok = u['ok_' + key];
+        h += '<p>Voorstel van scherm A: <b>' + qg(o.qty, o.good) + '</b> uit ' + C[G[o.good].van].naam + ' à ' + money(G[o.good].prijs, G[o.good].cur) + '.</p>' +
+          '<label for="' + key + '">Wat kost dit in ' + unitName(cn.cur) + '? Gebruik de koers rechts.</label><div class="row"><input id="' + key + '" data-ui="' + key + '" inputmode="decimal" style="width:200px" value="' + esc(u[key] || '') + '"><button class="btn sec sm" data-act="calc" data-key="' + key + '">Controleer</button></div>';
+        if (ok) h += '<p class="success" style="margin-top:8px">Goed gerekend: ' + money(oc.cost, cn.cur) + '. Jullie houden dan ' + money(st.countries[id].reserve - oc.cost, cn.cur) + ' over.</p>';
+        else if (tries === 1) h += '<p class="alert" style="margin-top:8px">Dat klopt niet. Tip: reken eerst het bedrag uit in de valuta van het exporterende land, en reken dat om met de koers.</p>';
+        else if (tries >= 2) h += '<p class="alert" style="margin-top:8px">Zo reken je het uit: ' + nl(o.qty) + ' × ' + money(G[o.good].prijs, G[o.good].cur) + ' = ' + money(oc.amountExp, oc.expCur) + (oc.expCur !== oc.impCur ? '. 1 ' + unitName(oc.expCur) + ' = ' + sig(oc.rate) + ' ' + unitName(cn.cur) + ', dus ' + money(oc.amountExp, oc.expCur) + ' × ' + sig(oc.rate) + ' = <b>' + money(oc.cost, cn.cur) + '</b>' : ' (zelfde valuta)') + '.</p>';
+        var must = cf.rekenplicht !== false && !(ok || tries >= 2);
+        h += '<div style="height:10px"></div>' + predictForm(st, id, u) + '<div style="height:12px"></div><button class="btn big ok" data-act="approve"' + (must || st.phase !== 'open' ? ' disabled' : '') + '>Goedkeuren en indienen</button>' + (must ? '<p class="muted">Eerst de kosten uitrekenen.</p>' : '');
+        if (oc.cost > st.countries[id].reserve * (1 - WK.MIN_RESERVE) && (ok || tries >= 2)) h += '<p class="alert" style="margin-top:8px">Let op: jullie hebben niet genoeg geld voor deze opdracht. De bank zal hem afkeuren.</p>';
+      }
+      if (!o || o.status !== 'ingediend' || !o.good) { if (!o || !o.good) h += predictForm(st, id, u); }
+      h += '</div>';
+      h += '<div class="card"><h3>Logboek regeringsleider</h3><p class="muted">Wat viel op? Hadden jullie een plan of strategie? (Blijft op dit apparaat.)</p><textarea id="log_' + id + '" data-ui="log_' + id + '" data-persist="1" rows="4" style="width:100%">' + esc(u['log_' + id] || '') + '</textarea></div>';
+    }
+    return h;
+  }
+  function predictForm(st, id, u) {
+    var key = 'pred_' + id + '_' + st.round, v = u[key] || '';
+    var cur = C[id].cur;
+    return '<label>Voorspelling: wat gebeurt er deze ronde met de koers van de ' + curName(cur) + '?</label><div class="row">' + ['stijgt', 'blijft gelijk', 'daalt'].map(function (x) { return '<label style="font-weight:400;margin:0"><input type="radio" name="' + key + '" data-ui="' + key + '" value="' + x + '"' + (v === x ? ' checked' : '') + '> ' + x + '</label>'; }).join('') + '</div>';
+  }
+  function predictFb(pr, d) {
+    var real = Math.abs(d) < 0.0005 ? 'blijft gelijk' : d > 0 ? 'stijgt' : 'daalt';
+    return pr === real ? '<span class="tag ok">juist voorspeld</span>' : '<span class="tag bad">de koers ' + real + '</span>';
+  }
+  function reserveBreakdown(st, id, lr) {
+    var before = lr.snapshot.countries[id].reserve, after = lr.reservesAfter[id], cur = C[id].cur;
+    var inc = 0, out = 0; lr.orders.forEach(function (o) { if (!o.valid) return; if (G[o.good].van === id) inc += o.amountExp; if (o.country === id) out += o.cost; });
+    return '<table class="mono"><tr><td>Geld aan het begin van de ronde</td><td class="num">' + money(before, cur) + '</td></tr><tr><td>+ ontvangen voor export</td><td class="num">' + money(inc, cur) + '</td></tr><tr><td>− betaald voor import</td><td class="num">' + money(out, cur) + '</td></tr><tr><td><b>Geld nu</b></td><td class="num"><b>' + money(after, cur) + '</b></td></tr></table>';
+  }
+  function allCountries(st) {
+    var h = '<table class="mono"><tr><th>Land</th><th class="num">geld</th><th class="num">voorzien</th><th>ronde</th></tr>';
+    WK.COUNTRY_ORDER.forEach(function (id) { var o = myOrder(id); h += '<tr><td>' + flag(id) + C[id].naam + '</td><td class="num">' + money(st.countries[id].reserve, C[id].cur) + '</td><td class="num">' + nl(WK.avgPct(st, id)) + '%</td><td>' + (st.phase === 'open' ? (o && o.status === 'ingediend' && o.good ? '<span class="tag ok">ingediend</span>' : '<span class="tag">…</span>') : '') + '</td></tr>'; });
+    return h + '</table>';
+  }
+
+  // ---------- spelregels (dia's) ----------
+  var SLIDES = [
+    function (st) { return '<h1>Klaslokaalexperiment Wisselkoersen</h1><p>Vijf landen. Elk land maakt één product en heeft de producten van de andere landen nodig.</p><p><b>Doel:</b> als eerste land alle benodigde producten in bezit hebben.</p>' + startTable(st); },
+    function () { return '<h1>Wat heeft elk land nodig?</h1><table><tr><th>product</th><th class="num">nodig per land</th><th>komt uit</th><th class="num">prijs</th></tr>' + WK.GOOD_ORDER.map(function (g) { return '<tr><td>' + G[g].naam + '</td><td class="num">' + nl(G[g].need) + ' ' + G[g].eenheid + '</td><td>' + C[G[g].van].naam + '</td><td class="num">' + money(G[g].prijs, G[g].cur) + '</td></tr>'; }).join('') + '</table><p>Het eigen product heb je al. De andere vier moet je importeren.</p><p class="note">Let op: er is van elk product net <b>te weinig</b> voor alle landen. Wie te lang wacht, kan achter het net vissen.</p>'; },
+    function () { return '<h1>Zo verloopt een ronde</h1><div class="step"><i>1</i><div><b>Overleg.</b> Scherm A (handel) en scherm B (ministerie) kiezen samen <b>één product</b> en een hoeveelheid.</div></div><div class="step"><i>2</i><div><b>Rekenen.</b> Scherm B rekent uit wat de import kost in de eigen valuta.</div></div><div class="step"><i>3</i><div><b>Indienen.</b> Scherm B keurt goed en dient in. Wie het eerst komt, die het eerst maalt.</div></div><div class="step"><i>4</i><div><b>Verwerken.</b> De docent sluit de ronde. De internationale banken verwerken de opdrachten in volgorde van binnenkomst.</div></div><div class="step"><i>5</i><div><b>Resultaat.</b> Op het bord zie je de nieuwe koersen. Noteer hoeveel geld jullie nog hebben.</div></div>'; },
+    function (st) { var oc = WK.orderCost(st, 'FR', 'kleding', 1000); return '<h1>Betalen in vreemde valuta</h1><p>Een exporteur wil betaald worden in de eigen valuta. De importeur moet dus eerst vreemde valuta kopen.</p><p class="note"><b>Voorbeeld.</b> Frankrijk importeert 1.000 dozen kleding uit Turkije à 200 TL.<br>1.000 × 200 TL = 200.000 TL.<br>De koers is nu: 1 TL = ' + sig(oc.rate) + ' euro.<br>Frankrijk betaalt dus 200.000 × ' + sig(oc.rate) + ' = <b>' + money(oc.cost, 'EUR') + '</b>.</p><p>Duitsland en Frankrijk hebben allebei de euro: zij hoeven onderling niet te wisselen.</p>'; },
+    function (st) { return st.config.variant === 'gevorderden' ? '<h1>De koersen</h1><p>De koers van een valuta hangt af van de <b>vraag</b> naar die valuta en het <b>aanbod</b> ervan op de valutamarkt.</p><p>Gebruik wat je in de lessen hebt geleerd. Wanneer is het slim om te importeren? Wat gebeurt er als andere landen veel bij jullie kopen?</p><p class="note">Afspraken maken met andere landen mag. Of iedereen zich eraan houdt…</p>' : '<h1>De koersen</h1><p>Na elke ronde kunnen de wisselkoersen veranderen. Daardoor kan dezelfde import de volgende ronde duurder of goedkoper zijn.</p><p class="note">Let tijdens het spel goed op: <b>wanneer stijgt de koers van jullie valuta, en wanneer daalt hij?</b></p>'; },
+    function () { return '<h1>Regels</h1><ul><li>Per ronde mag elk land maar <b>één soort</b> product importeren. Een ronde overslaan mag ook.</li><li>Een opdracht is <b>ongeldig</b> als het exporterende land te weinig voorraad heeft, of als jullie te weinig geld hebben. Jullie importeren die ronde dan niets.</li><li>Er blijft altijd minimaal 1% van jullie beginbedrag over.</li><li>Het land dat als eerste alle producten heeft, wint. Stopt het spel eerder? Dan wint het land dat gemiddeld het best in zijn behoeften voorziet.</li></ul>'; }
+  ];
+  function viewSlides() {
+    var st = APP.game ? APP.game.state : WK.newState(WK.defaultConfig('intro')), i = APP.slides;
+    return '<div class="slides"><div class="slide">' + SLIDES[i](st) + '<div class="spread" style="margin-top:30px"><button class="btn sec" data-act="slideprev"' + (i === 0 ? ' disabled' : '') + '>← Vorige</button><span class="muted">' + (i + 1) + ' / ' + SLIDES.length + '</span><span class="row"><button class="btn sec" data-act="slideclose">Sluiten</button><button class="btn" data-act="slidenext"' + (i === SLIDES.length - 1 ? ' disabled' : '') + '>Volgende →</button></span></div></div></div>';
+  }
+
+  // ---------- acties ----------
+  function num(s) { s = String(s || '').trim().replace(/\s/g, ''); if (/,\d{1,2}$/.test(s) || (s.indexOf(',') >= 0 && s.indexOf('.') >= 0)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'); return parseFloat(s); }
+  var actions = {
+    home: function () { go(null); },
+    join: function () { var c = (APP.ui.joincode || '').trim().toUpperCase(); if (c) go(c); },
+    create: function () {
+      var pin = (APP.ui.pin || '').trim(); if (pin.length < 3) { APP.err = 'Kies een docentcode van minimaal 3 tekens.'; render(true); return; }
+      var cfg = WK.defaultConfig(APP.ui.variant === 'gevorderden' ? 'gevorderden' : 'intro'); cfg.rekenplicht = true;
+      var code = newCode(), st = WK.newState(cfg);
+      Store.createGame(code, pin, st).then(function () { sessionStorage.setItem('wk_pin_' + code, pin); go(code, 'bord'); })
+        .catch(function (e) { APP.err = 'Aanmaken mislukt: ' + e.message; render(true); });
+    },
+    role: function (el) { go(APP.code, el.getAttribute('data-role')); },
+    roles: function () { go(APP.code); },
+    unlock: function () { if ((APP.ui.pinin || '') === APP.game.pin) { sessionStorage.setItem('wk_pin_' + APP.code, APP.game.pin); APP.ui.pinin = ''; render(true); } else { APP.err = 'Onjuiste docentcode.'; render(true); } },
+    lock: function () { sessionStorage.removeItem('wk_pin_' + APP.code); render(true); },
+    start: function () { mutate(function (s) { var cfg = s.config, ns = WK.newState(cfg); ns.phase = 'open'; return ns; }); },
+    timer: function (el) { var m = +el.getAttribute('data-min'); mutate(function (s) { s.timerEnd = m ? new Date(Date.now() + m * 60000).toISOString() : null; return s; }); },
+    close: function () {
+      APP.busy = true;
+      Store.listOrders(APP.code, APP.game.state.round).then(function (os) {
+        var ing = (os || []).filter(function (o) { return o.status === 'ingediend' && o.good && o.qty > 0; }).sort(function (a, b) { return a.submitted_at < b.submitted_at ? -1 : 1; });
+        APP.busy = false;
+        return mutate(function (s) { if (s.phase !== 'open') return null; return WK.beginProcessing(s, ing); });
+      });
+    },
+    procnext: function () { APP.ui.bankcalc = ''; APP.ui.bankfb = ''; mutate(function (s) { if (s.phase !== 'verwerken') return null; return WK.processNext(s); }); },
+    finish: function () { mutate(function (s) { if (s.phase !== 'verwerken') return null; return WK.finishRound(s); }); },
+    next: function () { mutate(function (s) { if (s.phase !== 'resultaat') return null; return WK.nextRound(s); }); },
+    undo: function () { if (!confirmBox('De laatste ronde ongedaan maken? Koersen en voorraden gaan terug naar het begin van die ronde.')) return; mutate(function (s) { return WK.undoRound(s); }); },
+    end: function () { if (!confirmBox('Het spel beëindigen en de eindstand tonen?')) return; mutate(function (s) { if (s.phase === 'verwerken') return null; s.phase = 'einde'; s.ranking = WK.ranking(s); return s; }); },
+    reopen: function () { mutate(function (s) { s.phase = s.rounds.length ? 'resultaat' : 'lobby'; return s; }); },
+    concept: function () {
+      var id = APP.role.slice(0, 2), g = APP.ui['good_' + id] || (myOrder(id) && myOrder(id).good), q = Math.round(num(APP.ui['qty_' + id] != null ? APP.ui['qty_' + id] : (myOrder(id) && myOrder(id).qty)));
+      if (!g) { APP.err = 'Kies eerst een product.'; render(true); return; }
+      if (!(q > 0)) { APP.err = 'Vul een aantal groter dan 0 in.'; render(true); return; }
+      APP.err = ''; upsert({ country: id, good: g, qty: q, status: 'concept' });
+    },
+    approve: function () {
+      var id = APP.role.slice(0, 2), o = myOrder(id); if (!o || !o.good) return;
+      var pr = APP.ui['pred_' + id + '_' + APP.game.state.round] || null;
+      upsert({ country: id, good: o.good, qty: o.qty, status: 'ingediend', prediction: pr });
+    },
+    withdraw: function () { var id = APP.role.slice(0, 2), o = myOrder(id); upsert({ country: id, good: o.good, qty: o.qty, status: 'concept' }); },
+    calc: function (el) {
+      var key = el.getAttribute('data-key'), id = APP.role.slice(0, 2), o = myOrder(id), st = APP.game.state;
+      var v = num(APP.ui[key]), real = WK.orderCost(st, id, o.good, o.qty).cost;
+      if (Math.abs(v - real) <= Math.max(1, real * 0.01)) APP.ui['ok_' + key] = true; else APP.ui['tries_' + key] = (APP.ui['tries_' + key] || 0) + 1;
+      render(true);
+    },
+    bankcheck: function () {
+      var st = APP.game.state, nx = st.processing && st.processing.queue[0]; if (!nx) return;
+      var real = WK.orderCost(st, nx.country, nx.good, nx.qty).cost, v = num(APP.ui.bankcalc);
+      APP.ui.bankfb = Math.abs(v - real) <= Math.max(1, real * 0.01) ? '<p class="success" style="margin-top:6px">Goed: ' + money(real, C[nx.country].cur) + '</p>' : '<p class="alert" style="margin-top:6px">Niet juist. Het goede antwoord is ' + money(real, C[nx.country].cur) + '.</p>';
+      render(true);
+    },
+    estcheck: function (el) { var r = el.getAttribute('data-r'); WK.CUR_ORDER.forEach(function (k) { APP.ui['chk_est_' + r + '_' + k] = true; }); render(true); },
+    slides: function () { APP.slides = 0; render(true); },
+    slidenext: function () { APP.slides = Math.min(SLIDES.length - 1, APP.slides + 1); render(true); },
+    slideprev: function () { APP.slides = Math.max(0, APP.slides - 1); render(true); },
+    slideclose: function () { APP.slides = null; render(true); },
+    print: function () { window.print(); },
+    csv: function () { downloadCsv(APP.game.state); }
+  };
+  function confirmBox(msg) { return window.confirm ? window.confirm(msg) : true; }
+  function downloadCsv(st) {
+    var rows = [['ronde', 'volgorde', 'land', 'product', 'aantal', 'bedrag exporteur', 'valuta exporteur', 'bedrag importeur', 'valuta importeur', 'geldig', 'reden']];
+    st.rounds.forEach(function (r) { r.orders.forEach(function (o, i) { rows.push([r.round, i + 1, C[o.country].naam, G[o.good].naam, o.qty, Math.round(o.amountExp), o.expCur, Math.round(o.cost), o.impCur, o.valid ? 'ja' : 'nee', o.reason || '']); }); });
+    rows.push([]); rows.push(['ronde'].concat(WK.CUR_ORDER.map(function (k) { return 'koers ' + k + ' (USD)'; })).concat(WK.COUNTRY_ORDER.map(function (id) { return 'geld ' + C[id].naam; })));
+    st.rateHistory.forEach(function (r, i) { rows.push([i === 0 ? 'start' : i].concat(WK.CUR_ORDER.map(function (k) { return String(r[k].toFixed(5)).replace('.', ','); })).concat(WK.COUNTRY_ORDER.map(function (id) { return Math.round(st.reserveHistory[i][id]); }))); });
+    var csv = '﻿' + rows.map(function (r) { return r.map(function (x) { x = String(x == null ? '' : x); return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(';'); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'wisselkoersspel-' + APP.code + '.csv'; a.click();
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+    var f = actions[el.getAttribute('data-act')]; if (f) { e.preventDefault(); f(el); }
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target, k = el.getAttribute('data-ui');
+    if (k) { APP.ui[k] = el.value; if (el.getAttribute('data-persist')) try { localStorage.setItem('wk_ui_' + APP.code + '_' + k, el.value); } catch (x) {} if (el.tagName === 'SELECT' || el.type === 'radio') render(true); else APP.lastSig = JSON.stringify([APP.code, APP.role, APP.game && APP.game.version, APP.orders, APP.err, APP.ui, APP.slides]); }
+  });
+  document.addEventListener('change', function (e) {
+    var el = e.target, k = el.getAttribute('data-set');
+    if (k) { var v = el.type === 'checkbox' ? el.checked : el.value; mutate(function (s) { if (s.phase !== 'lobby') return null; s.config[k] = v; var ns = WK.newState(s.config); return ns; }); }
+    if (el.getAttribute('data-ui') && el.tagName === 'SELECT') { APP.ui[el.getAttribute('data-ui')] = el.value; render(true); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.id === 'joincode') actions.join();
+    if (APP.slides !== null && e.key === 'ArrowRight') actions.slidenext();
+    if (APP.slides !== null && e.key === 'ArrowLeft') actions.slideprev();
+    if (APP.slides !== null && e.key === 'Escape') actions.slideclose();
+  });
+  window.addEventListener('hashchange', route);
+  // logboek terugzetten
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); var m = /^wk_ui_([A-Z0-9]+)_(.+)$/.exec(k); if (m) APP.ui[m[2]] = localStorage.getItem(k); } } catch (e) {}
+  route();
+})();
+</script>
+</body></html>
