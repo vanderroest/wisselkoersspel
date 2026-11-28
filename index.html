@@ -408,7 +408,7 @@ if (typeof module !== 'undefined') module.exports = WK;
     return Store.upsertOrder(row).then(function () { APP.busy = false; return refresh(); })
       .catch(function (e) { APP.busy = false; APP.err = 'Opslaan mislukt: ' + e.message; render(true); });
   }
-  function isTeacher() { return sessionStorage.getItem('wk_pin_' + APP.code) === (APP.game && APP.game.pin); }
+  function isTeacher() { return localStorage.getItem('wk_pin_' + APP.code) === (APP.game && APP.game.pin); }
 
   // ---------- render ----------
   function render(force) {
@@ -457,15 +457,15 @@ if (typeof module !== 'undefined') module.exports = WK;
   }
 
   function viewChooseRole() {
-    var h = topbar('') + '<div class="wrap"><h1>Kies je scherm</h1><p class="muted">Elk land heeft twee schermen: <b>A – Handel</b> (de importeurs) en <b>B – Ministerie</b> (regeringsleider en statistiek).</p><div class="rolegrid">';
+    var h = topbar('') + '<div class="wrap"><h1>Kies je scherm</h1><p class="muted">Een scherm opent in een nieuw tabblad. Elk land heeft twee schermen: <b>A – Handel</b> (de importeurs) en <b>B – Ministerie</b> (regeringsleider en statistiek).</p><div class="rolegrid">';
     WK.COUNTRY_ORDER.forEach(function (id) {
-      h += '<a class="rolebtn" style="--c:' + C[id].kleur + '" href="' + roleHref(id + '-A') + '"><b>' + C[id].naam + ' – A</b><small>Handel: importopdrachten</small></a>';
-      h += '<a class="rolebtn" style="--c:' + C[id].kleur + '" href="' + roleHref(id + '-B') + '"><b>' + C[id].naam + ' – B</b><small>Ministerie: rekenen, strategie, goedkeuren</small></a>';
+      h += '<a class="rolebtn" target="_blank" style="--c:' + C[id].kleur + '" href="' + roleHref(id + '-A') + '"><b>' + C[id].naam + ' – A</b><small>Handel: importopdrachten</small></a>';
+      h += '<a class="rolebtn" target="_blank" style="--c:' + C[id].kleur + '" href="' + roleHref(id + '-B') + '"><b>' + C[id].naam + ' – B</b><small>Ministerie: rekenen, strategie, goedkeuren</small></a>';
     });
     h += '</div><h2 style="margin-top:22px">Overige schermen</h2><div class="rolegrid">' +
-      '<a class="rolebtn" style="--c:#1f2a36" href="' + roleHref('bank') + '"><b>Internationale banken</b><small>Verwerken van de opdrachten</small></a>' +
-      '<a class="rolebtn" style="--c:#c9822b" href="' + roleHref('bord') + '"><b>Bord (docent)</b><small>Projectiescherm en bediening</small></a></div>';
-    if (DEMO) h += '<p class="note" style="margin-top:16px">Demo: open elk scherm in een nieuw tabblad met de middelste muisknop.</p>';
+      '<a class="rolebtn" target="_blank" style="--c:#1f2a36" href="' + roleHref('bank') + '"><b>Internationale banken</b><small>Verwerken van de opdrachten</small></a>' +
+      '<a class="rolebtn" target="_blank" style="--c:#c9822b" href="' + roleHref('bord') + '"><b>Bord (docent)</b><small>Projectiescherm en bediening</small></a></div>';
+    if (DEMO) h += '<p class="note" style="margin-top:16px">Demo: elk scherm opent in een nieuw tabblad. Zo kunt u alle schermen naast elkaar uitproberen.</p>';
     return h + '</div>';
   }
 
@@ -818,13 +818,13 @@ if (typeof module !== 'undefined') module.exports = WK;
       var pin = (APP.ui.pin || '').trim(); if (pin.length < 3) { APP.err = 'Kies een docentcode van minimaal 3 tekens.'; render(true); return; }
       var cfg = WK.defaultConfig(APP.ui.variant === 'gevorderden' ? 'gevorderden' : 'intro'); cfg.rekenplicht = true;
       var code = newCode(), st = WK.newState(cfg);
-      Store.createGame(code, pin, st).then(function () { sessionStorage.setItem('wk_pin_' + code, pin); go(code, 'bord'); })
+      Store.createGame(code, pin, st).then(function () { localStorage.setItem('wk_pin_' + code, pin); go(code, 'bord'); })
         .catch(function (e) { APP.err = 'Aanmaken mislukt: ' + e.message; render(true); });
     },
     role: function (el) { go(APP.code, el.getAttribute('data-role')); },
-    roles: function () { go(APP.code); },
-    unlock: function () { if ((APP.ui.pinin || '') === APP.game.pin) { sessionStorage.setItem('wk_pin_' + APP.code, APP.game.pin); APP.ui.pinin = ''; render(true); } else { APP.err = 'Onjuiste docentcode.'; render(true); } },
-    lock: function () { sessionStorage.removeItem('wk_pin_' + APP.code); render(true); },
+    roles: function () { window.open(location.pathname + location.search + '#/' + APP.code, '_blank'); },
+    unlock: function () { if ((APP.ui.pinin || '') === APP.game.pin) { localStorage.setItem('wk_pin_' + APP.code, APP.game.pin); APP.ui.pinin = ''; render(true); } else { APP.err = 'Onjuiste docentcode.'; render(true); } },
+    lock: function () { localStorage.removeItem('wk_pin_' + APP.code); render(true); },
     start: function () { mutate(function (s) { var cfg = s.config, ns = WK.newState(cfg); ns.phase = 'open'; return ns; }); },
     timer: function (el) { var m = +el.getAttribute('data-min'); mutate(function (s) { s.timerEnd = m ? new Date(Date.now() + m * 60000).toISOString() : null; return s; }); },
     close: function () {
