@@ -154,8 +154,8 @@ var WK = (function () {
   var MIN_RESERVE = 0.01;     // minimale reserve: 1% van de beginreserve
 
   function defaultConfig(variant) {
-    if (variant === 'gevorderden') return { variant: 'gevorderden', reserveLevel: 'gemiddeld', koersLevel: 'aanmerkelijk', maxLevel: '50% van de behoefte' };
-    return { variant: 'intro', reserveLevel: 'introductie (maximaal)', koersLevel: 'gemiddeld', maxLevel: '50% van de behoefte' };
+    if (variant === 'gevorderden') return { variant: 'gevorderden', reserveLevel: 'gemiddeld', koersLevel: 'aanmerkelijk', maxLevel: '50% van de behoefte', studentBank: false };
+    return { variant: 'intro', reserveLevel: 'introductie (maximaal)', koersLevel: 'gemiddeld', maxLevel: '50% van de behoefte', studentBank: false };
   }
   function lv(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].f; return list[list.length - 1].f; }
   function reserveFactor(cfg) { return lv(RESERVE_LEVELS, cfg.reserveLevel); }
@@ -439,7 +439,8 @@ if (typeof module !== 'undefined') module.exports = WKNAME;
       if (g.state.phase !== 'lobby') return fail('Het spel is al begonnen. Aanmelden kan niet meer.');
       if (this._mine(code)) return fail('Deze laptop is al aangemeld bij een groep.');
       if (e) return fail(e);
-      if (all.length >= 6) return fail('Er zijn al 6 groepen aangemeld. Meer past niet.');
+      var maxg = g.state.config.studentBank ? 6 : 5;
+      if (all.length >= maxg) return fail('Er zijn al ' + maxg + ' groepen aangemeld. Meer past niet.');
       if (all.some(function (x) { return x.name.toLowerCase() === name.trim().toLowerCase(); })) return fail('Deze groepsnaam is al gekozen. Kies een andere naam.');
       var pc; do { pc = String(1000 + Math.floor(Math.random() * 9000)); } while (all.some(function (x) { return x.pair_code === pc; }));
       var r = { id: 'g' + Math.random().toString(36).slice(2), name: name.trim(), country: null, pair_code: pc, token_a: myToken(), token_b: null, created_at: Date.now() };
@@ -464,6 +465,7 @@ if (typeof module !== 'undefined') module.exports = WKNAME;
       if (g.state.phase !== 'lobby') return fail('Loten kan alleen voor de start.');
       if (all.length < 1) return fail('Er is nog geen groep aangemeld.');
       var sh = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+      if (all.length > 5 && !g.state.config.studentBank) return fail('Er zijn meer dan 5 groepen. Verwijder een groep of zet "bank door leerlingen" aan.');
       var slots = sh(['DE', 'SA', 'TR', 'FR', 'JP']); if (all.length >= 6) slots.push('BANK');
       slots = sh(slots.slice(0, all.length));
       sh(all.slice()).forEach(function (gr, i) { gr.country = slots[i]; });
@@ -571,7 +573,7 @@ if (typeof module !== 'undefined') module.exports = WKNAME;
 
   // ---------- bank automatisch overnemen ----------
   // Het bord van de docent verwerkt zelf als er geen bankgroep is, of als de bank 45 seconden niets doet.
-  var BANK_IDLE_MS = 60000, BANK_WARN_MS = 30000, AUTO_STEP_MS = 2500, autoBusy = false;
+  var BANK_IDLE_MS = 60000, BANK_WARN_MS = 30000, AUTO_STEP_MS = 1500, autoBusy = false;
   function bankIdleLeft(st) {
     if (!st.processing) return 0;
     if (!hasBankGroup() || st.processing.auto) return 0;
@@ -639,7 +641,7 @@ if (typeof module !== 'undefined') module.exports = WKNAME;
     if (show !== !!APP.bankWarn) { APP.bankWarn = show; render(true); }
     var el = document.getElementById('bankwarn'); if (el && show) el.textContent = left;
   }, 1000);
-  setInterval(function () { if (APP.teacher && APP.role === 'bord' && APP.game && APP.game.state.phase === 'verwerken') { autoBank(); var el = document.getElementById('bankidle'); if (el) el.textContent = Math.ceil(bankIdleLeft(APP.game.state) / 1000); } }, 1000);
+  setInterval(function () { if (APP.teacher && APP.role === 'bord' && APP.game && APP.game.state.phase === 'verwerken') { autoBank(); var el = document.getElementById('bankidle'); if (el) el.textContent = Math.ceil(bankIdleLeft(APP.game.state) / 1000); } }, 250);
 
   // ---------- render ----------
   function sigOf() { return JSON.stringify([APP.code, APP.role, APP.game && APP.game.version, APP.orders, APP.err, APP.ui, APP.slides, APP.teacher, APP.me, APP.groups, APP.tgroups, APP.showGroups]); }
@@ -878,7 +880,7 @@ if (typeof module !== 'undefined') module.exports = WKNAME;
     }
     if (st.phase === 'verwerken') {
       var p = st.processing;
-      var who = !hasBankGroup() ? '<p class="note">Er is geen bankgroep: het spel verwerkt de opdrachten zelf.</p>' : p.auto ? '<p class="note">Het spel heeft het werk van de bank overgenomen.</p>' : (APP.teacher ? '<p class="muted">Bank ' + esc(groupOf('BANK').name) + ' is aan de beurt. Doet de bank <span id="bankidle">' + Math.ceil(bankIdleLeft(st) / 1000) + '</span> seconden niets, dan neemt het spel het over.</p>' : '');
+      var who = !hasBankGroup() ? '<p class="note">Het spel verwerkt de opdrachten zelf (één per 1,5 seconde).</p>' : p.auto ? '<p class="note">Het spel heeft het werk van de bank overgenomen.</p>' : (APP.teacher ? '<p class="muted">Bank ' + esc(groupOf('BANK').name) + ' is aan de beurt. Doet de bank <span id="bankidle">' + Math.ceil(bankIdleLeft(st) / 1000) + '</span> seconden niets, dan neemt het spel het over.</p>' : '');
       return '<div class="card" style="margin-top:12px"><div class="spread"><h3>De internationale banken verwerken de opdrachten</h3><span class="tag acc">nog ' + p.queue.length + ' in de wachtrij</span></div>' + who + txList(p.done) + '<p class="muted" style="margin-top:6px">De koersen van deze ronde gelden voor alle opdrachten. Na de laatste opdracht worden de nieuwe koersen berekend.</p></div>';
     }
     if (st.phase === 'resultaat') {
@@ -937,7 +939,7 @@ if (typeof module !== 'undefined') module.exports = WKNAME;
   }
   function groupsPanel(st) {
     var gs = APP.tgroups || [], lobby = st.phase === 'lobby';
-    var h = '<div class="card" style="margin:14px 0"><div class="spread"><h2>Groepen (' + gs.length + ' van 6)</h2>' + (lobby ? '<button class="btn" data-act="draw"' + (gs.length < 1 ? ' disabled' : '') + '>' + (gs.some(function (g) { return g.country; }) ? 'Opnieuw loten' : 'Verdeel landen (loten)') + '</button>' : '') + '</div>';
+    var h = '<div class="card" style="margin:14px 0"><div class="spread"><h2>Groepen (' + gs.length + ' van ' + (st.config.studentBank ? 6 : 5) + ')</h2>' + (lobby ? '<button class="btn" data-act="draw"' + (gs.length < 1 ? ' disabled' : '') + '>' + (gs.some(function (g) { return g.country; }) ? 'Opnieuw loten' : 'Verdeel landen (loten)') + '</button>' : '') + '</div>';
     if (!gs.length) return h + '<p class="muted">Nog geen groepen aangemeld.</p></div>';
     h += '<table><tr><th>Groep</th><th>Land</th><th>Koppelcode</th><th>Laptop A (Handel)</th><th>Laptop B (Ministerie)</th>' + (lobby ? '<th></th>' : '') + '</tr>';
     gs.forEach(function (g) {
@@ -945,7 +947,7 @@ if (typeof module !== 'undefined') module.exports = WKNAME;
       var slot = function (on, s) { return on ? '<span class="tag ok">gekoppeld</span> <button class="btn sm bad" data-act="release" data-id="' + g.id + '" data-slot="' + s + '">vrijgeven</button>' : '<span class="tag warn">vrij</span>'; };
       h += '<tr><td><b>' + esc(g.name) + '</b></td><td>' + land + '</td><td class="mono">' + esc(g.pair_code) + '</td><td>' + slot(g.a, 'A') + '</td><td>' + slot(g.b, 'B') + '</td>' + (lobby ? '<td><button class="btn sm bad" data-act="rmgroup" data-id="' + g.id + '" data-name="' + esc(g.name) + '">verwijderen</button></td>' : '') + '</tr>';
     });
-    h += '</table><p class="muted" style="margin-top:8px">' + (gs.length >= 6 ? '6 groepen: vijf landen en de internationale banken worden geloot.' : gs.length + ' groep(en): er worden alleen landen geloot; het spel verwerkt de opdrachten zelf.' + (gs.length < 5 ? (st.config.bots ? ' De computer speelt de overige landen.' : ' Niet-bezette landen doen niet mee met importeren, maar verkopen wel. Zet eventueel het oefenspel aan.') : '')) + ' Een laptop vrijgeven: de groep kan dan opnieuw koppelen met de koppelcode.</p>';
+    h += '</table><p class="muted" style="margin-top:8px">' + (!st.config.studentBank ? 'De bank wordt niet geloot: het spel verwerkt de opdrachten zelf. Hoogstens 5 groepen; ' + (gs.length < 5 ? (st.config.bots ? 'de computer speelt de overige landen.' : 'niet-bezette landen importeren niet, maar verkopen wel. Zet eventueel het oefenspel aan.') : 'elk land heeft een groep.') : gs.length >= 6 ? '6 groepen: vijf landen en de internationale banken worden geloot.' : gs.length + ' groep(en): er worden alleen landen geloot; het spel verwerkt de opdrachten zelf.' + (gs.length < 5 ? (st.config.bots ? ' De computer speelt de overige landen.' : ' Niet-bezette landen doen niet mee met importeren, maar verkopen wel. Zet eventueel het oefenspel aan.') : '')) + ' Een laptop vrijgeven: de groep kan dan opnieuw koppelen met de koppelcode.</p>';
     return h + '</div>';
   }
   function settingsInline(st) {
@@ -955,6 +957,7 @@ if (typeof module !== 'undefined') module.exports = WKNAME;
       '<label style="margin:0;color:#fff">Koersreactie ' + sel('koersLevel', WK.KOERS_LEVELS, cf.koersLevel) + '</label>' +
       '<label style="margin:0;color:#fff">Max. per opdracht ' + sel('maxLevel', WK.MAX_LEVELS, cf.maxLevel || '50% van de behoefte') + '</label>' +
       '<label style="margin:0;color:#fff"><input type="checkbox" data-set="rekenplicht"' + (cf.rekenplicht !== false ? ' checked' : '') + '> rekenopdracht verplicht</label>' +
+      '<label style="margin:0;color:#fff"><input type="checkbox" data-set="studentBank"' + (cf.studentBank ? ' checked' : '') + '> bank door leerlingen (6e groep)</label>' +
       '<label style="margin:0;color:#fff"><input type="checkbox" data-set="bots"' + (cf.bots ? ' checked' : '') + '> oefenspel: computer speelt lege landen</label>' +
       (cf.bots ? '<label style="margin:0;color:#fff">Ik speel zelf <select data-set="selfCountry"><option value=""' + (!cf.selfCountry ? ' selected' : '') + '>geen land</option>' + WK.COUNTRY_ORDER.map(function (id) { return '<option value="' + id + '"' + (cf.selfCountry === id ? ' selected' : '') + '>' + C[id].naam + '</option>'; }).join('') + '</select></label>' : '');
   }
